@@ -1,0 +1,2480 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="he">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>יומן מסחר — דשבורד</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="favicon.ico" type="image/x-icon">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#6c5ce7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="יומן מסחר אישי — מעקב פוזיציות, FIFO, עמלות וסטטיסטיקות">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#0f1117;--bg2:#1a1d27;--bg3:#242836;--border:#2d3148;--text:#e4e6f0;--text2:#9498b3;--accent:#6c5ce7;--accent2:#a29bfe;--green:#00b894;--green-bg:rgba(0,184,148,.12);--red:#ff6b6b;--red-bg:rgba(255,107,107,.12);--blue:#74b9ff;--yellow:#ffeaa7;--orange:#fdcb6e;--radius:12px;--hover-row:rgba(108,92,231,.06);--hover-upload:rgba(108,92,231,.08);--chart-text:#9498b3;--chart-grid:rgba(45,49,72,.5)}
+[data-theme="light"]{--bg:#f0f2f5;--bg2:#ffffff;--bg3:#e8eaf0;--border:#d1d5e0;--text:#1a1d27;--text2:#5a5e72;--accent:#6c5ce7;--accent2:#5a4bd1;--green:#00a884;--green-bg:rgba(0,168,132,.1);--red:#e74c3c;--red-bg:rgba(231,76,60,.1);--blue:#2980b9;--yellow:#f39c12;--orange:#e67e22;--hover-row:rgba(108,92,231,.06);--hover-upload:rgba(108,92,231,.06);--chart-text:#5a5e72;--chart-grid:rgba(0,0,0,.08)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',Tahoma,Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;direction:rtl}
+::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-track{background:var(--bg2)}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+.header{background:linear-gradient(135deg,var(--bg2),var(--bg3));border-bottom:1px solid var(--border);padding:16px 32px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.header h1{font-size:1.4rem;font-weight:700}.header h1 span{color:var(--accent2)}
+.header-actions{display:flex;gap:8px}
+.header-actions button{background:var(--bg3);border:1px solid var(--border);color:var(--text2);padding:8px 16px;border-radius:8px;cursor:pointer;font-size:.85rem;transition:all .2s}
+.header-actions button:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+.global-search{position:relative}.global-search input{background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:8px 14px 8px 32px;border-radius:8px;font-size:.85rem;width:220px;direction:rtl;transition:all .2s}
+.global-search input:focus{outline:none;border-color:var(--accent);width:300px}.global-search .search-icon{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text2);font-size:.85rem;pointer-events:none}
+.search-results{position:absolute;top:calc(100% + 6px);left:0;right:0;background:var(--bg2);border:1px solid var(--border);border-radius:12px;max-height:420px;overflow-y:auto;z-index:999;box-shadow:0 12px 40px rgba(0,0,0,.3);display:none}
+.search-results.visible{display:block}
+.sr-group{padding:6px 14px;font-size:.7rem;color:var(--text2);text-transform:uppercase;font-weight:700;background:var(--bg3);border-bottom:1px solid var(--border)}
+.sr-item{padding:10px 14px;cursor:pointer;font-size:.85rem;display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--border)}
+.sr-item:hover{background:var(--hover-row)}.sr-item:last-child{border-bottom:none}
+.sr-item .sr-main{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}.sr-item .sr-title{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sr-item .sr-sub{font-size:.75rem;color:var(--text2)}.sr-item .sr-badge{white-space:nowrap}
+.sr-empty{padding:20px;text-align:center;color:var(--text2);font-size:.85rem}
+.tl-line{position:absolute;right:14px;top:0;bottom:0;width:3px;background:var(--border);border-radius:2px}
+.tl-month{position:relative;margin-bottom:8px}
+.tl-month-label{font-size:.85rem;font-weight:700;color:var(--accent);background:var(--bg2);border:1px solid var(--border);border-radius:20px;padding:4px 16px;display:inline-block;position:relative;z-index:2;margin-bottom:6px}
+.tl-card{position:relative;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:12px 16px;margin-bottom:6px;margin-right:20px;transition:all .2s}
+.tl-card:hover{border-color:var(--accent);box-shadow:0 4px 12px rgba(0,0,0,.1)}
+.tl-card::before{content:'';position:absolute;right:-24px;top:16px;width:12px;height:12px;border-radius:50%;border:2px solid var(--border);background:var(--bg);z-index:2}
+.tl-card.cat-buy::before{background:var(--green);border-color:var(--green)}.tl-card.cat-sell::before{background:var(--red);border-color:var(--red)}
+.tl-card.cat-div::before{background:var(--blue);border-color:var(--blue)}.tl-card.cat-other::before{background:var(--orange);border-color:var(--orange)}
+.tl-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.tl-name{font-weight:600;font-size:.9rem}.tl-date{font-size:.75rem;color:var(--text2)}
+.tl-details{font-size:.8rem;color:var(--text2);display:flex;gap:12px;flex-wrap:wrap}
+.tabs{display:flex;gap:4px;padding:12px 32px;background:var(--bg);border-bottom:1px solid var(--border);overflow-x:auto;position:sticky;top:61px;z-index:99}
+.tab{padding:10px 20px;border-radius:8px;cursor:pointer;font-size:.9rem;color:var(--text2);transition:all .2s;white-space:nowrap;border:1px solid transparent}
+.tab:hover{background:var(--bg2);color:var(--text)}.tab.active{background:var(--accent);color:#fff;font-weight:600}
+.main{padding:24px 32px;max-width:1400px;margin:0 auto}
+.section{display:none}.section.active{display:block}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:24px}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:20px;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;right:0;width:4px;height:100%;background:var(--accent);border-radius:0 var(--radius) var(--radius) 0}
+.card.green::before{background:var(--green)}.card.red::before{background:var(--red)}.card.blue::before{background:var(--blue)}.card.orange::before{background:var(--orange)}
+.card-label{font-size:.8rem;color:var(--text2);margin-bottom:8px}.card-value{font-size:1.8rem;font-weight:700}.card-sub{font-size:.8rem;color:var(--text2);margin-top:6px}
+.table-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:24px}
+.table-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.table-header h3{font-size:1rem;font-weight:600}.table-container{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.85rem}thead{background:var(--bg3)}
+th{padding:12px 14px;text-align:right;color:var(--text2);font-weight:600;white-space:nowrap;border-bottom:1px solid var(--border);cursor:pointer;user-select:none}
+th:hover{color:var(--accent2)}td{padding:10px 14px;border-bottom:1px solid var(--border);white-space:nowrap}
+tr:hover{background:var(--hover-row)}
+.positive{color:var(--green)}.negative{color:var(--red)}
+.tag{display:inline-block;padding:2px 10px;border-radius:20px;font-size:.75rem;font-weight:600}
+.tag-buy{background:var(--green-bg);color:var(--green)}.tag-sell{background:var(--red-bg);color:var(--red)}
+.tag-div{background:rgba(116,185,255,.15);color:var(--blue)}.tag-other{background:rgba(253,203,110,.15);color:var(--orange)}
+.tag-tax{background:rgba(162,155,254,.15);color:var(--accent2)}.tag-deposit{background:rgba(255,234,167,.15);color:var(--yellow)}
+.upload-zone{border:2px dashed var(--border);border-radius:var(--radius);padding:60px 40px;text-align:center;transition:all .3s;cursor:pointer;background:var(--bg2);margin-bottom:24px}
+.upload-zone:hover,.upload-zone.dragover{border-color:var(--accent);background:var(--hover-upload)}
+.upload-zone .icon{font-size:3rem;margin-bottom:16px}.upload-zone h3{margin-bottom:8px}.upload-zone p{color:var(--text2);font-size:.9rem}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:16px}
+.form-group{display:flex;flex-direction:column;gap:4px}.form-group label{font-size:.8rem;color:var(--text2)}
+.form-group input,.form-group select{background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:10px 12px;border-radius:8px;font-size:.85rem}
+.form-group input:focus,.form-group select:focus{outline:none;border-color:var(--accent)}
+.btn{padding:10px 24px;border-radius:8px;border:none;cursor:pointer;font-size:.9rem;font-weight:600;transition:all .2s}
+.btn-primary{background:var(--accent);color:#fff}.btn-primary:hover{background:var(--accent2)}
+.btn-secondary{background:var(--bg3);color:var(--text);border:1px solid var(--border)}.btn-secondary:hover{background:var(--border)}
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px}
+.chart-box{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:20px}
+.chart-box h4{margin-bottom:16px;font-size:.95rem}.chart-box canvas{max-height:280px}
+.summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px}
+.summary-box{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:20px}
+.summary-box h4{margin-bottom:16px;font-size:.95rem;color:var(--accent2)}
+.summary-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:.85rem}
+.summary-row:last-child{border-bottom:none;font-weight:700}
+.empty-state{text-align:center;padding:60px 20px;color:var(--text2)}.empty-state .icon{font-size:3rem;margin-bottom:16px;opacity:.5}
+.filter-bar{display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+.filter-bar input,.filter-bar select{background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:8px;font-size:.85rem}
+.badge{display:inline-flex;align-items:center;gap:4px;background:var(--accent);color:#fff;padding:2px 10px;border-radius:20px;font-size:.75rem;font-weight:700}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--green);color:#fff;padding:12px 24px;border-radius:8px;font-weight:600;transition:transform .3s ease;z-index:1000}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.theme-toggle{display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--text2);cursor:pointer;user-select:none}
+.theme-toggle .switch{position:relative;width:40px;height:22px;background:var(--bg3);border:1px solid var(--border);border-radius:11px;transition:all .3s}
+.theme-toggle .switch::after{content:'';position:absolute;top:2px;right:2px;width:16px;height:16px;background:var(--accent);border-radius:50%;transition:all .3s}
+[data-theme="light"] .theme-toggle .switch{background:var(--accent)}
+[data-theme="light"] .theme-toggle .switch::after{right:auto;left:2px;background:#fff}
+@media(max-width:768px){.main{padding:16px}.header{padding:12px 16px}.tabs{padding:8px 16px}.chart-grid,.summary-grid{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>📊 <span>יומן מסחר</span> — דשבורד</h1>
+  <div style="display:flex;align-items:center;gap:16px">
+    <div style="display:flex;align-items:center;gap:6px;background:var(--bg3);padding:6px 12px;border-radius:8px;border:1px solid var(--border);font-size:.8rem">
+      <span style="color:var(--text2)">$/₪</span>
+      <input type="number" id="usdIlsInput" step="0.01" min="0" style="width:65px;background:transparent;border:none;color:var(--green);font-weight:700;font-size:.9rem;text-align:center;outline:none" value="3.60" onchange="updateRate(this.value)">
+      <button onclick="fetchExchangeRate()" title="עדכן שער לייב" style="background:none;border:none;cursor:pointer;font-size:.85rem;padding:2px">🔄</button>
+      <span id="rateStatus" style="color:var(--text2);font-size:.7rem"></span>
+    </div>
+    <div class="global-search">
+      <input type="text" id="globalSearchInput" placeholder="🔍 חיפוש נייר ערך, תאריך..." oninput="onGlobalSearch(this.value)" onfocus="onGlobalSearch(this.value)" autocomplete="off">
+      <div class="search-results" id="searchResults"></div>
+    </div>
+    <button id="installBtn" onclick="installPWA()" style="display:none;background:var(--accent);color:#fff;border:none;padding:8px 16px;border-radius:8px;cursor:pointer;font-size:.85rem;transition:all .2s">📲 התקן אפליקציה</button>
+    <div class="theme-toggle" onclick="toggleTheme()" title="מצב בהיר / כהה">
+      <span>🌙</span><div class="switch"></div><span>☀️</span>
+    </div>
+    <div class="header-actions">
+      <button onclick="exportToExcel()">📥 ייצוא לאקסל</button>
+      <button onclick="exportJSON()">💾 שמור גיבוי</button>
+      <button onclick="clearAllData()">🗑️ נקה נתונים</button>
+    </div>
+  </div>
+</div>
+<div class="tabs" id="tabs">
+  <div class="tab active" data-tab="guide">📖 הוראות שימוש</div>
+  <div class="tab" data-tab="dashboard">📊 סקירה כללית</div>
+  <div class="tab" data-tab="upload">📤 העלאת נתונים</div>
+  <div class="tab" data-tab="journal">📒 יומן מסחר</div>
+  <div class="tab" data-tab="fifo">📦 מלאי FIFO</div>
+  <div class="tab" data-tab="returns">📈 מעקב תשואה</div>
+  <div class="tab" data-tab="fees">💰 סיכום עמלות</div>
+  <div class="tab" data-tab="add">➕ הוספת פעולה</div>
+  <div class="tab" data-tab="timeline">🕐 ציר זמן</div>
+  <div class="tab" data-tab="settings">⚙️ הגדרות</div>
+</div>
+<div class="main">
+  <!-- GUIDE -->
+  <div class="section active" id="sec-guide">
+    <div class="table-wrap" style="max-width:900px;margin:0 auto">
+      <div class="table-header"><h3>📖 ברוכים הבאים ליומן המסחר!</h3></div>
+      <div style="padding:24px;line-height:1.8;font-size:.9rem;color:var(--text)">
+
+        <div style="background:linear-gradient(135deg,rgba(108,92,231,.12),rgba(0,184,148,.08));border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:24px">
+          <div style="font-size:1.1rem;font-weight:700;margin-bottom:8px;color:var(--accent)">🎯 מה זה?</div>
+          <div>דשבורד אישי לניהול ומעקב אחרי תיק ההשקעות שלך. הדף עובד לגמרי מקומית בדפדפן — אין שרת, אין רישום, הנתונים שלך נשמרים רק אצלך.</div>
+        </div>
+
+        <div style="background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:20px">
+          <div style="font-size:1rem;font-weight:700;margin-bottom:12px;color:var(--green)">🚀 שלב 1 — הגדרה ראשונית (חד-פעמי)</div>
+          <div style="margin-bottom:8px">כדי שמחירי שוק יתעדכנו אוטומטית, צריך לחבר <strong>שרת מחירים (Google Apps Script)</strong>:</div>
+          <div style="background:var(--bg2);border-radius:8px;padding:12px;margin:8px 0">
+            1. לכו ל-<strong>⚙️ הגדרות</strong> למטה<br>
+            2. העתיקו את הקוד שמופיע שם ל-<a href="https://script.google.com" target="_blank" style="color:var(--accent)">Google Apps Script</a> חדש<br>
+            3. פרסו את הסקריפט כ-Web App (עם הרשאה ל-Anyone)<br>
+            4. הדביקו את ה-URL שקיבלתם בשדה ההגדרות ולחצו "שמור"
+          </div>
+          <div style="font-size:.8rem;color:var(--text2)">💡 זה חד-פעמי — אחרי שמחברים, המחירים מתעדכנים בלחיצה.</div>
+        </div>
+
+        <div style="background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:20px">
+          <div style="font-size:1rem;font-weight:700;margin-bottom:12px;color:var(--accent2)">📤 שלב 2 — טעינת נתונים</div>
+          <div style="margin-bottom:8px">יש שתי דרכים להכניס פעולות:</div>
+          <div style="background:var(--bg2);border-radius:8px;padding:12px;margin:8px 0">
+            <strong>א. העלאת קובץ אקסל</strong> — גשו ל-<strong>📤 העלאת נתונים</strong> וגררו את הקובץ מהברוקר.<br>
+            <span style="font-size:.82rem;color:var(--text2)">פורמטים נתמכים: SPARK (מיטב/דש), IBI (אי.בי.אי). הקובץ צריך לכלול עמודות כמו תאריך, שם נייר, כמות, שער, עמלה וכו׳.</span><br><br>
+            <strong>ב. הוספה ידנית</strong> — גשו ל-<strong>➕ הוספת פעולה</strong> ומלאו את הטופס.
+          </div>
+        </div>
+
+        <div style="background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:20px">
+          <div style="font-size:1rem;font-weight:700;margin-bottom:12px;color:var(--orange)">📊 שלב 3 — הכרת הטאבים</div>
+          <div style="display:grid;gap:10px">
+            <div style="display:flex;gap:10px;align-items:baseline"><span style="font-size:1.1rem">📊</span><div><strong>סקירה כללית</strong> — כרטיסי סיכום (שווי תיק, רווח, עמלות, דיבידנדים) וגרפים מרכזיים.</div></div>
+            <div style="display:flex;gap:10px;align-items:baseline"><span style="font-size:1.1rem">📤</span><div><strong>העלאת נתונים</strong> — טעינת קבצי אקסל מהברוקר. תומך בגרירה או בחירת קובץ.</div></div>
+            <div style="display:flex;gap:10px;align-items:baseline"><span style="font-size:1.1rem">📒</span><div><strong>יומן מסחר</strong> — כל הפעולות שלך בטבלה עם חיפוש, סינון ומיון. אפשר <strong>לערוך ✏️ ולמחוק 🗑️</strong> כל פעולה.</div></div>
+            <div style="display:flex;gap:10px;align-items:baseline"><span style="font-size:1.1rem">📦</span><div><strong>מלאי FIFO</strong> — פוזיציות פתוחות, רכישות פרטניות ופוזיציות סגורות. חישוב רווח/הפסד לפי שיטת FIFO.</div></div>
+            <div style="display:flex;gap:10px;align-items:baseline"><span style="font-size:1.1rem">📈</span><div><strong>מעקב תשואה</strong> — סיכום תשואות שנתי לפי שוק (ארה״ב / ישראל) כולל רווח ממומש, אחוז תשואה ודיבידנדים.</div></div>
+            <div style="display:flex;gap:10px;align-items:baseline"><span style="font-size:1.1rem">💰</span><div><strong>סיכום עמלות</strong> — פירוט עמלות לפי פעולה, גרפים חודשיים ומצטברים.</div></div>
+            <div style="display:flex;gap:10px;align-items:baseline"><span style="font-size:1.1rem">➕</span><div><strong>הוספת פעולה</strong> — טופס להוספה ידנית של פעולה (קניה, מכירה, דיבידנד, מס וכו׳).</div></div>
+            <div style="display:flex;gap:10px;align-items:baseline"><span style="font-size:1.1rem">⚙️</span><div><strong>הגדרות</strong> — חיבור שרת המחירים ואבחון בעיות.</div></div>
+          </div>
+        </div>
+
+        <div style="background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:20px">
+          <div style="font-size:1rem;font-weight:700;margin-bottom:12px;color:var(--accent)">💹 עדכון מחירי שוק</div>
+          <div style="background:var(--bg2);border-radius:8px;padding:12px;margin:8px 0">
+            <strong>מניות ארה״ב</strong> — מתעדכנות אוטומטית בלחיצה על <strong>"🔄 עדכן"</strong> בראש הדף (דרך Yahoo Finance).<br><br>
+            <strong>מניות ישראליות</strong> — חלקן מתעדכנות אוטומטית (דרך Investing.com → Yahoo). אם מנייה לא מתעדכנת — תופיע אופציה לעדכון ידני.<br><br>
+            <strong>תעודות סל ישראליות</strong> — דורשות <strong>עדכון ידני</strong>. לחצו על ✏️ ליד המחיר בטבלת מלאי FIFO והזינו את המחיר הנוכחי.
+          </div>
+        </div>
+
+        <div style="background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:20px">
+          <div style="font-size:1rem;font-weight:700;margin-bottom:12px;color:var(--green)">✏️ עריכה ומחיקה</div>
+          <div>בטאב <strong>📒 יומן מסחר</strong> תראו בעמודה הימנית ביותר כפתורי ✏️ (עריכה) ו-🗑️ (מחיקה) לכל פעולה. טעיתם בקטנה? פשוט לחצו ✏️, תקנו ושמרו.</div>
+        </div>
+
+        <div style="background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:20px">
+          <div style="font-size:1rem;font-weight:700;margin-bottom:12px;color:var(--accent2)">💾 גיבוי וייצוא</div>
+          <div style="background:var(--bg2);border-radius:8px;padding:12px;margin:8px 0">
+            <strong>📥 ייצוא לאקסל</strong> — מוריד את כל היומן כקובץ .xlsx.<br>
+            <strong>💾 שמור גיבוי</strong> — שומר את כל הנתונים כקובץ JSON. אפשר לטעון אותו בחזרה מ-<strong>📤 העלאת נתונים</strong>.<br>
+            <strong>🗑️ נקה נתונים</strong> — מוחק הכל ומתחיל מחדש (בלתי הפיך!).
+          </div>
+        </div>
+
+        <div style="background:linear-gradient(135deg,rgba(253,203,110,.1),rgba(255,107,107,.08));border:1px solid var(--border);border-radius:12px;padding:20px">
+          <div style="font-size:1rem;font-weight:700;margin-bottom:12px;color:var(--orange)">⚡ טיפים חשובים</div>
+          <div style="display:grid;gap:8px">
+            <div>🔒 <strong>הנתונים שלך נשמרים רק בדפדפן</strong> (localStorage). אם תנקו את נתוני הדפדפן — הם יימחקו. עשו גיבוי מדי פעם!</div>
+            <div>🔄 <strong>שער הדולר</strong> מופיע בראש הדף. אפשר לעדכן אותו ידנית או בלחיצה על 🔄.</div>
+            <div>📱 <strong>הדף עובד גם בנייד</strong> — אבל חוויית השימוש הכי טובה היא במחשב.</div>
+            <div>🔗 <strong>אפשר לשתף את הקובץ</strong> — כל אחד שמקבל את ה-HTML יכול להשתמש ביומן שלו באופן עצמאי.</div>
+          </div>
+        </div>
+
+        <div style="text-align:center;margin-top:24px">
+          <button class="btn btn-primary" onclick="document.querySelector('[data-tab=&quot;dashboard&quot;]').click()" style="font-size:1rem;padding:12px 32px">🚀 בואו נתחיל! →</button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="section" id="sec-dashboard">
+    <div class="cards">
+      <div class="card blue"><div class="card-label">סה״כ פעולות</div><div class="card-value" id="totalTrades">0</div><div class="card-sub" id="totalTradesSub">אין נתונים — העלה קובץ אקסל</div></div>
+      <div class="card green"><div class="card-label">פוזיציות פתוחות</div><div class="card-value" id="openPositions">0</div><div class="card-sub" id="openPositionsSub">ניירות ערך</div></div>
+      <div class="card blue"><div class="card-label">שווי תיק (₪)</div><div class="card-value" id="portfolioValue">—</div><div class="card-sub" id="portfolioValueSub">עדכן מחירי שוק</div></div>
+      <div class="card"><div class="card-label">רווח לא ממומש (₪)</div><div class="card-value" id="unrealizedPnl">—</div><div class="card-sub" id="unrealizedPnlSub">עדכן מחירי שוק</div></div>
+      <div class="card"><div class="card-label">רווח ממומש ($)</div><div class="card-value" id="realizedPnlUS">$0</div><div class="card-sub" id="realizedPnlUSSub">ארה״ב</div></div>
+      <div class="card orange"><div class="card-label">רווח ממומש (₪)</div><div class="card-value" id="realizedPnlIL">₪0</div><div class="card-sub" id="realizedPnlILSub">ישראל</div></div>
+      <div class="card green"><div class="card-label">סה״כ רווח ממומש (₪)</div><div class="card-value" id="totalPnlILS">₪0</div><div class="card-sub" id="totalPnlILSSub">כולל המרת מט״ח</div></div>
+      <div class="card red"><div class="card-label">סה״כ עמלות</div><div class="card-value" id="totalFees">₪0</div><div class="card-sub" id="totalFeesSub">עמלות מסחר</div></div>
+      <div class="card blue"><div class="card-label">דיבידנדים ($)</div><div class="card-value" id="totalDividends">$0</div><div class="card-sub" id="totalDividendsSub">סה״כ דיבידנדים</div></div>
+    </div>
+
+    <!-- TRADING STATS -->
+    <div id="tradingStatsSection" style="display:none;margin-top:20px">
+      <div class="table-wrap">
+        <div class="table-header" style="cursor:pointer" onclick="const b=document.getElementById('statsBody');const a=document.getElementById('statsArrow');if(b.style.display==='none'){b.style.display='block';a.textContent='▼';}else{b.style.display='none';a.textContent='▶';}">
+          <h3><span id="statsArrow" style="font-size:.8rem;margin-left:8px">▶</span> 🏆 סטטיסטיקות מסחר</h3>
+        </div>
+        <div id="statsBody" style="padding:20px;display:none">
+          <div class="cards" style="margin-bottom:16px">
+            <div class="card green"><div class="card-label">Win Rate</div><div class="card-value" id="statWinRate">—</div><div class="card-sub" id="statWinRateSub"></div></div>
+            <div class="card"><div class="card-label">ממוצע רווח</div><div class="card-value" id="statAvgWin">—</div><div class="card-sub">לעסקה מרוויחה</div></div>
+            <div class="card"><div class="card-label">ממוצע הפסד</div><div class="card-value" id="statAvgLoss">—</div><div class="card-sub">לעסקה מפסידה</div></div>
+            <div class="card blue"><div class="card-label">יחס רווח/הפסד</div><div class="card-value" id="statRatio">—</div><div class="card-sub">Profit Factor</div></div>
+            <div class="card orange"><div class="card-label">ימי החזקה ממוצע</div><div class="card-value" id="statAvgDays">—</div><div class="card-sub" id="statAvgDaysSub"></div></div>
+            <div class="card green"><div class="card-label">🏅 הרווח הגדול</div><div class="card-value" id="statBestPnl">—</div><div class="card-sub" id="statBestName"></div></div>
+            <div class="card red"><div class="card-label">😬 ההפסד הגדול</div><div class="card-value" id="statWorstPnl">—</div><div class="card-sub" id="statWorstName"></div></div>
+            <div class="card blue"><div class="card-label">🏅 התשואה הגדולה</div><div class="card-value" id="statBestPct">—</div><div class="card-sub" id="statBestPctName"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-grid">
+      <div class="chart-box"><h4>📊 רווח ממומש לפי שנה</h4><canvas id="chartReturnsYear"></canvas></div>
+      <div class="chart-box"><h4>🥧 פיזור תיק — עלות (₪)</h4><canvas id="chartPortfolio"></canvas></div>
+    </div>
+    <div class="chart-grid">
+      <div class="chart-box"><h4>📈 רווח/הפסד מצטבר</h4><canvas id="chartCumulativePnl"></canvas></div>
+      <div class="chart-box"><h4>💰 עמלות לפי שוק</h4><canvas id="chartFees"></canvas></div>
+    </div>
+  </div>
+  <!-- UPLOAD -->
+  <div class="section" id="sec-upload">
+    <div class="upload-zone" id="uploadZone">
+      <div class="icon">📁</div>
+      <h3>העלה קבצי אקסל</h3>
+      <p>גרור קבצים לכאן או לחץ לבחירה</p>
+      <p style="margin-top:8px;font-size:.8rem;color:var(--text2)">תומך בפורמט SPARK, יומן מסחר מאסטר ועוד (.xlsx) — ניתן להעלות מספר קבצים</p>
+      <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" style="display:none" multiple>
+    </div>
+    <div id="uploadStatus" style="display:none" class="table-wrap">
+      <div class="table-header"><h3>📋 תוצאת העלאה</h3></div>
+      <div style="padding:20px" id="uploadResult"></div>
+    </div>
+    <div id="uploadDebug" style="display:none" class="table-wrap" style="margin-top:24px">
+      <div class="table-header"><h3>🔧 דיאגנוסטיקה</h3><button class="btn btn-secondary" style="font-size:.75rem;padding:4px 12px" onclick="document.getElementById('uploadDebug').style.display='none'">סגור</button></div>
+      <div style="padding:16px;font-size:.8rem;font-family:monospace;color:var(--text2);max-height:300px;overflow-y:auto;white-space:pre-wrap" id="debugLog"></div>
+    </div>
+    <div class="table-wrap" style="margin-top:24px">
+      <div class="table-header"><h3>💾 שמירת נתונים</h3></div>
+      <div style="padding:20px;display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+        <span id="saveStatus" style="font-size:.85rem;color:var(--text2)"></span>
+        <button class="btn btn-primary" style="font-size:.8rem;padding:8px 16px" onclick="exportJSON()">📥 ייצוא גיבוי (JSON)</button>
+        <button class="btn btn-secondary" style="font-size:.8rem;padding:8px 16px" onclick="document.getElementById('jsonInput').click()">📤 ייבוא גיבוי (JSON)</button>
+        <input type="file" id="jsonInput" accept=".json" style="display:none" onchange="importJSON(this.files)">
+      </div>
+    </div>
+    <div class="table-wrap" style="margin-top:24px">
+      <div class="table-header"><h3>ℹ️ פורמטים נתמכים</h3><button class="btn btn-secondary" style="font-size:.75rem;padding:4px 12px" onclick="runDiagnostics()">🔧 בדיקת מערכת</button></div>
+      <div style="padding:20px;font-size:.85rem;color:var(--text2);line-height:1.8">
+        <p><strong style="color:var(--text)">SPARK (ברוקר ישראלי)</strong> — 13 עמודות: תאריך, סוג פעולה, שם נייר, מס' נייר/סימבול, כמות, שער, מטבע, עמלות, תמורה, יתרה, מס</p>
+        <p style="margin-top:8px"><strong style="color:var(--text)">מאסטר (יומן מסחר)</strong> — 16 עמודות: כולל קטגוריה, שוק, וסך עמלות</p>
+        <p style="margin-top:8px">המערכת מזהה את הפורמט אוטומטית ומשלימה שדות חסרים (קטגוריה, שוק).</p>
+      </div>
+    </div>
+  </div>
+  <!-- JOURNAL -->
+  <div class="section" id="sec-journal">
+    <div class="filter-bar">
+      <input type="text" id="journalSearch" placeholder="🔍 חיפוש..." oninput="renderJournal()">
+      <select id="journalFilterCat" onchange="renderJournal()"><option value="">כל הקטגוריות</option><option value="קניה">קניה</option><option value="מכירה">מכירה</option><option value="דיבידנד">דיבידנד</option><option value="הפקדה/משיכה">הפקדה/משיכה</option><option value="מס">מס</option><option value="שונות">שונות</option></select>
+      <select id="journalFilterMarket" onchange="renderJournal()"><option value="">כל השווקים</option><option value="ישראל">ישראל</option><option value='ארה"ב'>ארה"ב</option></select>
+      <span class="badge" id="journalCount">0 פעולות</span>
+    </div>
+    <div class="table-wrap"><div class="table-container">
+      <table id="journalTable"><thead><tr>
+        <th style="width:60px;position:sticky;right:0;background:var(--bg2);z-index:2">פעולות</th><th onclick="sortJournal('date')">תאריך ⇅</th><th onclick="sortJournal('type')">סוג פעולה</th><th onclick="sortJournal('category')">קטגוריה</th><th onclick="sortJournal('name')">שם נייר</th><th onclick="sortJournal('ticker')">טיקר</th><th onclick="sortJournal('market')">שוק</th><th onclick="sortJournal('qty')">כמות</th><th onclick="sortJournal('price')">שער</th><th>מטבע</th><th onclick="sortJournal('feeTotal')">עמלות</th><th>תמורה מט״ח</th><th>תמורה ₪</th><th>יתרה</th><th>מס</th>
+      </tr></thead><tbody id="journalBody"></tbody></table>
+    </div></div>
+    <div class="empty-state" id="journalEmpty"><div class="icon">📒</div><p>אין פעולות ביומן — העלה קובץ אקסל או הוסף פעולה ידנית</p></div>
+  </div>
+  <!-- FIFO -->
+  <div class="section" id="sec-fifo">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+      <h3>📦 פוזיציות פתוחות</h3>
+      <button class="btn btn-secondary" style="font-size:.75rem;padding:6px 14px" onclick="fetchAllMarketPrices()">🔄 עדכן מחירי שוק</button>
+      <span id="pricesStatus" style="font-size:.75rem;color:var(--text2)"></span>
+      <span style="font-size:.7rem;color:var(--orange)">🇺🇸 מניות US — אוטומטי &nbsp;|&nbsp; 🇮🇱 ני"ע ישראליים — לחץ ✏️ לעדכון ידני</span>
+    </div>
+    <div class="table-wrap"><div class="table-container"><table><thead><tr><th>שם נייר</th><th>טיקר</th><th>שוק</th><th>מטבע</th><th>כמות</th><th>עלות ממוצעת</th><th>עלות כוללת</th><th style="color:var(--accent2)">מחיר שוק</th><th style="color:var(--accent2)">שווי שוק</th><th style="color:var(--accent2)">רווח לא ממומש</th><th style="color:var(--accent2)">תשואה %</th><th>קנייה ראשונה</th></tr></thead><tbody id="fifoOpenBody"></tbody></table></div></div>
+    <div class="empty-state" id="fifoOpenEmpty"><div class="icon">📦</div><p>אין פוזיציות פתוחות</p></div>
+    <h3 style="margin:24px 0 16px">🔍 פירוט רכישות</h3>
+    <div class="table-wrap"><div class="table-container"><table><thead><tr><th>שם נייר</th><th>טיקר</th><th>#</th><th>מטבע</th><th>תאריך</th><th>כמות</th><th>שער</th><th>עמלה</th><th>עלות/יחידה</th><th>עלות בסיס</th></tr></thead><tbody id="fifoPurchasesBody"></tbody></table></div></div>
+    <h3 style="margin:24px 0 16px">✅ פוזיציות סגורות</h3>
+    <div class="table-wrap"><div class="table-container"><table><thead><tr><th>שם נייר</th><th>טיקר</th><th>שוק</th><th>מטבע</th><th>קנייה</th><th>מכירה</th><th>כמות</th><th>שער קנייה</th><th>שער מכירה</th><th>עלות</th><th>בסיס</th><th>תמורה</th><th>רווח/הפסד</th><th>תשואה</th></tr></thead><tbody id="fifoClosedBody"></tbody></table></div></div>
+    <div class="empty-state" id="fifoClosedEmpty"><div class="icon">✅</div><p>אין פוזיציות סגורות</p></div>
+  </div>
+  <!-- RETURNS -->
+  <div class="section" id="sec-returns">
+    <h3 style="margin-bottom:16px">📈 מעקב תשואה</h3>
+
+    <div style="display:flex;gap:8px;margin-bottom:16px">
+      <button class="btn btn-primary" id="btnRetClosed" onclick="switchReturnsView('closed')" style="font-size:.82rem;padding:6px 16px">🔒 פוזיציות סגורות</button>
+      <button class="btn btn-secondary" id="btnRetAll" onclick="switchReturnsView('all')" style="font-size:.82rem;padding:6px 16px">📊 כל הפוזיציות (כולל פתוחות)</button>
+    </div>
+
+    <div id="returnsViewClosed">
+      <div class="summary-grid">
+        <div class="summary-box"><h4>🇺🇸 ארה"ב ($) — סגורות לפי שנה</h4>
+          <div class="summary-row" style="font-weight:700;font-size:.75rem;color:var(--text2);border-bottom:2px solid var(--border)"><span>שנה</span><span>רווח/הפסד</span><span>תשואה %</span><span>דיבידנדים</span><span>עסקאות</span></div>
+          <div id="returnsUSYear"></div>
+        </div>
+        <div class="summary-box"><h4>🇮🇱 ישראל (₪) — סגורות לפי שנה</h4>
+          <div class="summary-row" style="font-weight:700;font-size:.75rem;color:var(--text2);border-bottom:2px solid var(--border)"><span>שנה</span><span>רווח/הפסד</span><span>תשואה %</span><span>דיבידנדים</span><span>עסקאות</span></div>
+          <div id="returnsILYear"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="returnsViewAll" style="display:none">
+      <div class="summary-grid">
+        <div class="summary-box"><h4>🇺🇸 ארה"ב ($) — כל הפוזיציות לפי שנה</h4>
+          <div class="summary-row" style="font-weight:700;font-size:.75rem;color:var(--text2);border-bottom:2px solid var(--border)"><span>שנה</span><span>ממומש</span><span>לא ממומש</span><span>סה״כ</span><span>תשואה %</span><span>דיבידנדים</span></div>
+          <div id="returnsAllUSYear"></div>
+        </div>
+        <div class="summary-box"><h4>🇮🇱 ישראל (₪) — כל הפוזיציות לפי שנה</h4>
+          <div class="summary-row" style="font-weight:700;font-size:.75rem;color:var(--text2);border-bottom:2px solid var(--border)"><span>שנה</span><span>ממומש</span><span>לא ממומש</span><span>סה״כ</span><span>תשואה %</span><span>דיבידנדים</span></div>
+          <div id="returnsAllILYear"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PER-TICKER PERFORMANCE -->
+    <div class="table-wrap" style="margin-top:20px">
+      <div class="table-header" style="cursor:pointer" onclick="const b=document.getElementById('perTickerBody');const a=document.getElementById('perTickerArrow');if(b.style.display==='none'){b.style.display='block';a.textContent='▼';}else{b.style.display='none';a.textContent='▶';}">
+        <h3><span id="perTickerArrow" style="font-size:.8rem;margin-left:8px">▶</span> 🔍 ביצועים לפי נייר ערך</h3>
+      </div>
+      <div id="perTickerBody" style="display:none">
+        <div class="table-container" style="padding:0">
+          <table><thead><tr>
+            <th>נייר ערך</th><th>שוק</th><th>עסקאות</th><th>Win Rate</th><th>רווח/הפסד (₪)</th><th>תשואה %</th><th>ימי החזקה</th><th>סטטוס</th>
+          </tr></thead><tbody id="perTickerTable"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+  <!-- FEES -->
+  <div class="section" id="sec-fees">
+    <h3 style="margin-bottom:16px">💰 סיכום עמלות</h3>
+    <div class="summary-grid">
+      <div class="summary-box"><h4>🇮🇱 ישראל (₪)</h4><div class="summary-row"><span>עמלות פעולה</span><span id="feeILOp">₪0</span></div><div class="summary-row"><span>עמלות נלוות</span><span id="feeILOther">₪0</span></div><div class="summary-row"><span>סה״כ</span><span id="feeILTotal">₪0</span></div></div>
+      <div class="summary-box"><h4>🇺🇸 ארה"ב ($)</h4><div class="summary-row"><span>עמלות פעולה</span><span id="feeUSOp">$0</span></div><div class="summary-row"><span>עמלות נלוות</span><span id="feeUSOther">$0</span></div><div class="summary-row"><span>סה״כ</span><span id="feeUSTotal">$0</span></div><div class="summary-row" style="border-top:1px solid var(--bg3);padding-top:6px;margin-top:4px"><span>שווה ערך ₪</span><span id="feeUSinILS" style="color:var(--orange)">₪0</span></div></div>
+    </div>
+    <div class="chart-grid">
+      <div class="chart-box"><h4>📊 עמלות לפי חודש</h4><canvas id="chartFeesMonthly"></canvas></div>
+      <div class="chart-box"><h4>📊 עמלות מצטברות</h4><canvas id="chartFeesCumulative"></canvas></div>
+    </div>
+  </div>
+  <!-- ADD -->
+  <div class="section" id="sec-add">
+    <div class="table-wrap"><div class="table-header"><h3>➕ הוספת פעולה חדשה</h3></div>
+    <div style="padding:20px">
+      <div class="form-grid">
+        <div class="form-group"><label>תאריך</label><input type="date" id="addDate"></div>
+        <div class="form-group"><label>סוג פעולה</label><input type="text" id="addType" placeholder="קניה חול מטח"></div>
+        <div class="form-group"><label>קטגוריה</label><select id="addCategory"><option value="קניה">קניה</option><option value="מכירה">מכירה</option><option value="דיבידנד">דיבידנד</option><option value="הפקדה/משיכה">הפקדה/משיכה</option><option value="מס">מס</option><option value="שונות">שונות</option></select></div>
+        <div class="form-group"><label>שם נייר</label><input type="text" id="addName" placeholder="IREN US"></div>
+        <div class="form-group"><label>טיקר</label><input type="text" id="addTicker" placeholder="IREN"></div>
+        <div class="form-group"><label>שוק</label><select id="addMarket"><option value='ארה"ב'>ארה"ב</option><option value="ישראל">ישראל</option></select></div>
+        <div class="form-group"><label>כמות</label><input type="number" id="addQty" min="0"></div>
+        <div class="form-group"><label>שער ביצוע</label><input type="number" id="addPrice" step="0.01"></div>
+        <div class="form-group"><label>מטבע</label><select id="addCurrency"><option value="$">$</option><option value="₪">₪</option></select></div>
+        <div class="form-group"><label>עמלת פעולה</label><input type="number" id="addFee" step="0.01" value="0"></div>
+        <div class="form-group"><label>עמלות נלוות</label><input type="number" id="addFeeOther" step="0.01" value="0"></div>
+        <div class="form-group"><label>תמורה מט״ח</label><input type="number" id="addAmountFX" step="0.01"></div>
+        <div class="form-group"><label>תמורה ₪</label><input type="number" id="addAmountNIS" step="0.01" value="0"></div>
+        <div class="form-group"><label>יתרה שקלית</label><input type="number" id="addBalance" step="0.01" value="0"></div>
+        <div class="form-group"><label>מס רווחי הון</label><input type="number" id="addTax" step="0.01" value="0"></div>
+      </div>
+      <div style="display:flex;gap:12px;margin-top:12px">
+        <button class="btn btn-primary" onclick="addTrade()">➕ הוסף</button>
+        <button class="btn btn-secondary" onclick="clearForm()">🔄 נקה</button>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- TIMELINE -->
+  <div class="section" id="sec-timeline">
+    <h3 style="margin-bottom:16px">🕐 ציר זמן — היסטוריית פעולות</h3>
+    <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;align-items:center">
+      <select id="tlFilterCat" onchange="renderTimeline()" style="background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:6px 12px;border-radius:8px;font-size:.85rem">
+        <option value="">הכל</option><option value="קניה">קניות</option><option value="מכירה">מכירות</option><option value="דיבידנד">דיבידנדים</option>
+      </select>
+      <select id="tlFilterMarket" onchange="renderTimeline()" style="background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:6px 12px;border-radius:8px;font-size:.85rem">
+        <option value="">כל השווקים</option><option value="ישראל">🇮🇱 ישראל</option><option value='ארה"ב'>🇺🇸 ארה"ב</option>
+      </select>
+      <span id="tlCount" style="color:var(--text2);font-size:.8rem;margin-right:auto"></span>
+    </div>
+    <div id="timelineWrap" style="position:relative;padding-right:32px"></div>
+  </div>
+  <!-- SETTINGS -->
+  <div class="section" id="sec-settings">
+    <div class="table-wrap"><div class="table-header"><h3>⚙️ חיבור שרת מחירים (חד-פעמי)</h3></div>
+    <div style="padding:24px">
+      <p style="color:var(--text2);margin-bottom:16px;line-height:1.7;font-size:.9rem">
+        כדי שמחירי השוק יתעדכנו <strong>אוטומטית ובאופן אמין</strong>, צריך להקים שרת קטן בחינם דרך Google Apps Script.<br>
+        ההתקנה לוקחת 2 דקות ועובדת לנצח בלי תחזוקה.
+      </p>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:20px;margin-bottom:20px">
+        <h4 style="color:var(--accent2);margin-bottom:12px">📋 שלבי ההתקנה:</h4>
+        <div style="color:var(--text);font-size:.85rem;line-height:2">
+          <strong>1.</strong> לחץ על <strong>"העתק קוד בלבד"</strong> למטה<br>
+          <strong>2.</strong> היכנס ל-<a href="https://script.google.com/home/projects/create" target="_blank" style="color:var(--accent2)">script.google.com</a> (קישור ישיר לפרויקט חדש)<br>
+          <strong>3.</strong> מחק את כל הטקסט שמופיע בעורך, והדבק את הקוד שהעתקת (Ctrl+V)<br>
+          <strong>4.</strong> למעלה לחץ <strong>פריסה ← פריסה חדשה</strong><br>
+          <strong>5.</strong> ליד "סוג" בחר <strong>אפליקציית אינטרנט</strong><br>
+          <strong>6.</strong> בשדה <strong>"למי יש גישה"</strong> בחר <strong>"כל אחד"</strong><br>
+          <strong>7.</strong> לחץ <strong>פריסה</strong> ← אשר הרשאות בחלון שנפתח<br>
+          <strong>8.</strong> העתק את <strong>כתובת ה-URL</strong> שמופיעה והדבק אותה כאן למטה
+        </div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--orange);border-radius:8px;padding:16px;margin-bottom:20px">
+        <h4 style="color:var(--orange);margin-bottom:8px">🔄 כבר יש לך שרת? עדכון הקוד:</h4>
+        <div style="color:var(--text);font-size:.85rem;line-height:1.8">
+          <strong>1.</strong> לחץ <strong>"העתק קוד בלבד"</strong> למטה<br>
+          <strong>2.</strong> פתח את הפרויקט שלך ב-<a href="https://script.google.com/home" target="_blank" style="color:var(--accent2)">script.google.com</a><br>
+          <strong>3.</strong> מחק את כל הקוד הישן, הדבק את החדש (Ctrl+A → Ctrl+V)<br>
+          <strong>4.</strong> לחץ <strong>פריסה ← נהל פריסות ← עריכה (אייקון העיפרון) ← גרסה חדשה ← פריסה</strong><br>
+          <span style="color:var(--text2);font-size:.8rem">(חשוב! אם תעשה "פריסה חדשה" הכתובת תשתנה. עדכן דרך "נהל פריסות")</span>
+        </div>
+      </div>
+      <div style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="openAppsScriptSetup()">🚀 פתח Google Apps Script</button>
+        <button class="btn btn-secondary" onclick="copyScriptCode()">📋 העתק קוד בלבד</button>
+      </div>
+      <div class="form-grid" style="grid-template-columns:1fr auto">
+        <div class="form-group">
+          <label>כתובת השרת (URL)</label>
+          <input type="text" id="gasUrlInput" placeholder="https://script.google.com/macros/s/AKfyc.../exec" style="direction:ltr;text-align:left">
+        </div>
+        <div class="form-group" style="justify-content:flex-end">
+          <label>&nbsp;</label>
+          <button class="btn btn-primary" onclick="saveGasUrl()">💾 שמור</button>
+        </div>
+      </div>
+      <div id="gasStatus" style="margin-top:12px;font-size:.85rem;color:var(--text2)"></div>
+      <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border)">
+        <p style="color:var(--text2);font-size:.8rem">
+          ✅ המחירים נשלפים מ-Yahoo Finance (מניות US) ומאתר הבורסה (ני"ע ישראליים)<br>
+          ✅ הנתונים עוברים רק דרך חשבון Google שלך — אין שרת חיצוני<br>
+          ✅ חינם לנצח, ללא הגבלת שימוש סבירה
+        </p>
+      </div>
+    </div></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<!-- EDIT MODAL -->
+<div id="editModal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);justify-content:center;align-items:center;backdrop-filter:blur(4px)">
+  <div style="background:var(--bg2);border-radius:16px;padding:28px;width:min(95vw,600px);max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.4);border:1px solid var(--border)">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <h3 style="margin:0;color:var(--accent)">✏️ עריכת פעולה</h3>
+      <span onclick="closeEditModal()" style="cursor:pointer;font-size:1.4rem;opacity:.6;line-height:1" title="סגור">&times;</span>
+    </div>
+    <div class="form-grid">
+      <div class="form-group"><label>תאריך</label><input type="date" id="editDate"></div>
+      <div class="form-group"><label>סוג פעולה</label><input type="text" id="editType"></div>
+      <div class="form-group"><label>קטגוריה</label><select id="editCategory"><option value="קניה">קניה</option><option value="מכירה">מכירה</option><option value="דיבידנד">דיבידנד</option><option value="הפקדה/משיכה">הפקדה/משיכה</option><option value="מס">מס</option><option value="שונות">שונות</option></select></div>
+      <div class="form-group"><label>שם נייר</label><input type="text" id="editName"></div>
+      <div class="form-group"><label>טיקר</label><input type="text" id="editTicker"></div>
+      <div class="form-group"><label>שוק</label><select id="editMarket"><option value='ארה"ב'>ארה"ב</option><option value="ישראל">ישראל</option></select></div>
+      <div class="form-group"><label>כמות</label><input type="number" id="editQty" min="0"></div>
+      <div class="form-group"><label>שער ביצוע</label><input type="number" id="editPrice" step="0.01"></div>
+      <div class="form-group"><label>מטבע</label><select id="editCurrency"><option value="$">$</option><option value="₪">₪</option></select></div>
+      <div class="form-group"><label>עמלת פעולה</label><input type="number" id="editFee" step="0.01" value="0"></div>
+      <div class="form-group"><label>עמלות נלוות</label><input type="number" id="editFeeOther" step="0.01" value="0"></div>
+      <div class="form-group"><label>תמורה מט״ח</label><input type="number" id="editAmountFX" step="0.01"></div>
+      <div class="form-group"><label>תמורה ₪</label><input type="number" id="editAmountNIS" step="0.01"></div>
+      <div class="form-group"><label>יתרה שקלית</label><input type="number" id="editBalance" step="0.01"></div>
+      <div class="form-group"><label>מס רווחי הון</label><input type="number" id="editTax" step="0.01"></div>
+    </div>
+    <div style="display:flex;gap:12px;margin-top:16px">
+      <button class="btn btn-primary" onclick="saveEdit()">💾 שמור שינויים</button>
+      <button class="btn btn-secondary" onclick="closeEditModal()">ביטול</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== THEME ====================
+function initTheme() {
+  const saved = localStorage.getItem('tj_theme');
+  if (saved === 'light') document.documentElement.setAttribute('data-theme', 'light');
+}
+initTheme();
+function toggleTheme() {
+  const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+  if (isLight) {
+    document.documentElement.removeAttribute('data-theme');
+    localStorage.setItem('tj_theme', 'dark');
+  } else {
+    document.documentElement.setAttribute('data-theme', 'light');
+    localStorage.setItem('tj_theme', 'light');
+  }
+  renderCharts();
+}
+// ==================== STATE ====================
+let journalData = [];
+let fifoOpen = [];
+let fifoPurchases = [];
+let fifoClosed = [];
+let returnsData = { us: {}, il: {} };
+let sortCol = 'date';
+let sortDir = -1;
+let charts = {};
+
+// ==================== TABS ====================
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  const tab = document.querySelector('.tab[data-tab="'+name+'"]');
+  if (tab) tab.classList.add('active');
+  document.getElementById('sec-' + name).classList.add('active');
+  if (name === 'timeline') renderTimeline();
+}
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => switchTab(tab.dataset.tab));
+});
+
+// ==================== UPLOAD ====================
+const uploadZone = document.getElementById('uploadZone');
+const fileInput = document.getElementById('fileInput');
+uploadZone.addEventListener('click', () => fileInput.click());
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+uploadZone.addEventListener('drop', e => { e.preventDefault(); uploadZone.classList.remove('dragover'); processFiles(e.dataTransfer.files); });
+fileInput.addEventListener('change', e => { processFiles(e.target.files); fileInput.value = ''; });
+
+function processFiles(fileList) {
+  if (!fileList || fileList.length === 0) return;
+  // Check XLSX library loaded
+  if (typeof XLSX === 'undefined') {
+    document.getElementById('uploadStatus').style.display = 'block';
+    document.getElementById('uploadResult').innerHTML = '<div style="color:var(--red)">❌ ספריית XLSX לא נטענה — בדוק חיבור אינטרנט ורענן את הדף</div>';
+    showToast('❌ שגיאה בטעינת ספרייה');
+    return;
+  }
+  document.getElementById('uploadResult').innerHTML = '<div style="color:var(--text2)">⏳ קורא קבצים...</div>';
+  document.getElementById('uploadStatus').style.display = 'block';
+  const files = Array.from(fileList);
+  let processed = 0;
+  let totalNew = 0;
+  const prevCount = journalData.length;
+
+  files.forEach(file => {
+    const reader = new FileReader();
+    reader.onerror = function() {
+      document.getElementById('uploadResult').innerHTML += '<div style="color:var(--red)">❌ שגיאה בקריאת ' + file.name + '</div>';
+      processed++;
+      if (processed === files.length) finalizeUpload(files.length, prevCount);
+    };
+    reader.onload = function(ev) {
+      try {
+        console.log('[Upload] Reading file:', file.name, 'size:', file.size);
+        const data = new Uint8Array(ev.target.result);
+        const wb = XLSX.read(data, { type: 'array', cellDates: false });
+        console.log('[Upload] Workbook sheets:', wb.SheetNames);
+        const log = parseWorkbook(wb, file.name);
+        document.getElementById('uploadResult').innerHTML += log + '<hr style="border-color:var(--border);margin:12px 0">';
+      } catch(err) {
+        document.getElementById('uploadResult').innerHTML += '<div style="color:var(--red)">❌ ' + file.name + ': ' + err.message + '<br><small style="color:var(--text2)">' + (err.stack||'').split('\n').slice(0,3).join('<br>') + '</small></div>';
+        console.error('[Upload] Parse error:', err);
+      }
+      processed++;
+      if (processed === files.length) finalizeUpload(files.length, prevCount);
+    };
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+function finalizeUpload(numFiles, prevCount) {
+  const newCount = journalData.length - prevCount;
+  try {
+    computeFIFO();
+    computeReturns();
+    renderAll();
+    console.log('[Upload] Done. Total trades:', journalData.length, 'New:', newCount, 'Open positions:', fifoOpen.length, 'Closed:', fifoClosed.length);
+  } catch(err) {
+    document.getElementById('uploadResult').innerHTML += '<div style="color:var(--red)">❌ שגיאה בעיבוד: ' + err.message + '</div>';
+    console.error('[Upload] Processing error:', err);
+  }
+  if (newCount > 0) {
+    saveToStorage();
+    showToast('✅ ' + newCount + ' פעולות חדשות נטענו!');
+    // Auto-switch to journal tab
+    setTimeout(() => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelector('[data-tab="dashboard"]').classList.add('active');
+      document.getElementById('sec-dashboard').classList.add('active');
+    }, 500);
+  } else {
+    showToast('⚠️ ' + (numFiles > 1 ? numFiles + ' קבצים' : 'קובץ') + ' — לא נמצאו פעולות חדשות');
+  }
+}
+
+// ==================== COLUMN DETECTION ====================
+const KNOWN_HEADERS = {
+  'תאריך':'date','סוג פעולה':'type','קטגוריה':'category','שם נייר':'name',
+  "מס' נייר / סימבול":'ticker',"מס' נייר":'ticker','טיקר':'ticker',
+  'שוק':'market','כמות':'qty','שער ביצוע':'price','מטבע':'currency',
+  'עמלת פעולה':'fee','עמלות נלוות':'feeOther','סך עמלות':'feeTotal',
+  'תמורה במט"ח':'amountFX','תמורה בשקלים':'amountNIS',
+  'יתרה שקלית':'balance','אומדן מס רווחי הון':'tax'
+};
+
+function detectColumns(headerRow) {
+  const map = {};
+  headerRow.forEach((cell, idx) => {
+    const txt = String(cell || '').trim();
+    if (!txt) return;
+    // Exact match
+    if (KNOWN_HEADERS[txt]) { map[KNOWN_HEADERS[txt]] = idx; return; }
+    // Partial match
+    for (const [key, field] of Object.entries(KNOWN_HEADERS)) {
+      if (txt.includes(key) || key.includes(txt)) { if (!map[field]) map[field] = idx; return; }
+    }
+    // Heuristics
+    if (txt.includes('תאריך')) map.date = idx;
+    else if (txt.includes('סוג') && txt.includes('פעולה')) map.type = idx;
+    else if (txt.includes('שם') && txt.includes('נייר')) map.name = idx;
+    else if (txt.includes('כמות')) map.qty = idx;
+    else if (txt.includes('שער')) map.price = idx;
+    else if (txt.includes('מטבע')) map.currency = idx;
+  });
+  return map;
+}
+
+function inferCategory(typeStr, nameStr) {
+  const t = (typeStr || '').trim();
+  const n = (nameStr || '').trim();
+  const both = t + ' ' + n;
+  // Tax — check both type AND name (e.g. "מכירה שח" + "זיכוי מס")
+  if (/משיכת מס/i.test(t)) return 'מס';
+  if (/מגן מס|זיכוי מס|מס ששולם|מס עתידי|מס לשלם|מס תקבולים/i.test(both)) return 'מס';
+  // Dividends
+  if (/הפקדה דיבידנד|דיבדנד|דיבידנד בעין/i.test(t)) return 'דיבידנד';
+  if (/דיב|dividend/i.test(both)) return 'דיבידנד';
+  // Fees & misc — before buy/sell to catch "ריבית מזומן", "דמי טפול" etc.
+  if (/ריבית מזומן/i.test(t)) return 'שונות';
+  if (/דמי טיפול|דמי שימוש|דמי ניהול|דמי טפול/i.test(t)) return 'שונות';
+  if (/הפחתת הון|פיצול|ספליט/i.test(t)) return 'שונות';
+  // Deposits/withdrawals
+  if (/הפקדה|משיכה|העברה.*מזומן|שונות.*מזומן/i.test(t)) return 'הפקדה/משיכה';
+  // Buy/Sell (last — so tax/dividend/fee rows don't accidentally become trades)
+  if (/קניה|קנייה|רכישה/i.test(t)) return 'קניה';
+  if (/מכירה/i.test(t)) return 'מכירה';
+  return 'שונות';
+}
+
+function inferMarket(currency, typeStr) {
+  const c = (currency || '').trim();
+  const t = (typeStr || '').trim();
+  if (c.includes('$') || /חול|מטח|US/i.test(t)) return 'ארה"ב';
+  if (c.includes('₪') || /שח|רצף|שקל/i.test(t)) return 'ישראל';
+  return '';
+}
+
+// ==================== MAIN PARSER ====================
+function parseWorkbook(wb, fileName) {
+  let log = [];
+  log.push('<div style="margin-bottom:8px"><strong>📄 ' + (fileName||'קובץ') + '</strong> — גיליונות: ' + wb.SheetNames.join(', ') + '</div>');
+
+  // Find data sheet — try multiple naming conventions
+  let dataSheet = null, sheetName = '';
+  const tryNames = [];
+  // Priority order: exact matches first, then partial matches
+  for (const s of wb.SheetNames) {
+    if (s === 'יומן מסחר') tryNames.unshift(s);
+    else if (s.includes('יומן') || s.includes('פעולות')) tryNames.push(s);
+  }
+  tryNames.push('Sheet 1', 'Sheet1', 'sheet1', 'Transactions');
+  // Fallback: any sheet
+  for (const s of wb.SheetNames) { if (!tryNames.includes(s)) tryNames.push(s); }
+
+  for (const name of tryNames) {
+    if (wb.Sheets[name]) { dataSheet = wb.Sheets[name]; sheetName = name; break; }
+  }
+  if (!dataSheet) { log.push('<div style="color:var(--red)">❌ לא נמצא גיליון עם נתונים</div>'); return log.join(''); }
+
+  // Read raw data — use raw:true to get actual values (numbers, not formatted strings)
+  let raw;
+  try {
+    raw = XLSX.utils.sheet_to_json(dataSheet, { header: 1, defval: '', raw: true });
+  } catch(e) {
+    // Fallback without raw option
+    console.warn('[Parser] sheet_to_json with raw:true failed, retrying without:', e);
+    raw = XLSX.utils.sheet_to_json(dataSheet, { header: 1, defval: '' });
+  }
+  console.log('[Parser] Sheet "' + sheetName + '" rows:', raw.length, 'first row:', JSON.stringify(raw[0]));
+
+  if (raw.length < 2) { log.push('<div style="color:var(--orange)">⚠️ גיליון ריק (' + raw.length + ' שורות)</div>'); return log.join(''); }
+
+  // Find header row — search first 10 rows for flexibility
+  let headerIdx = -1, colMap = {};
+  for (let i = 0; i < Math.min(10, raw.length); i++) {
+    const cells = raw[i];
+    if (!cells || !Array.isArray(cells)) continue;
+    const rowText = cells.map(c => String(c||'')).join(' ');
+    if (rowText.includes('תאריך') && (rowText.includes('סוג פעולה') || rowText.includes('שם נייר') || rowText.includes('כמות'))) {
+      headerIdx = i;
+      colMap = detectColumns(cells);
+      break;
+    }
+  }
+
+  if (headerIdx === -1) {
+    // Last resort: assume first row is header if it has text cells
+    const firstRow = raw[0];
+    if (firstRow && firstRow.some(c => typeof c === 'string' && c.length > 1)) {
+      headerIdx = 0;
+      colMap = detectColumns(firstRow);
+      console.warn('[Parser] Header not auto-detected, using row 0. ColMap:', colMap);
+    } else {
+      log.push('<div style="color:var(--red)">❌ לא נמצאה שורת כותרת (חיפוש: תאריך + סוג פעולה/שם נייר)</div>');
+      log.push('<div style="color:var(--text2);font-size:.8rem">שורה ראשונה: ' + JSON.stringify(raw[0]).substring(0,200) + '</div>');
+      return log.join('');
+    }
+  }
+
+  const mappedFields = Object.keys(colMap);
+  console.log('[Parser] Header at row', headerIdx, 'mapped fields:', mappedFields);
+
+  const hasCategory = colMap.category !== undefined;
+  const hasMarket = colMap.market !== undefined;
+  const hasTicker = colMap.ticker !== undefined;
+  const hasDate = colMap.date !== undefined;
+
+  log.push('<div style="margin-bottom:4px">🔍 פורמט: <strong>' + (hasCategory ? 'מאסטר' : 'SPARK / ברוקר') + '</strong> | גיליון: "' + sheetName + '" | ' + (raw.length - headerIdx - 1) + ' שורות | ' + mappedFields.length + ' עמודות מזוהות</div>');
+
+  if (!hasDate) {
+    log.push('<div style="color:var(--orange)">⚠️ עמודת תאריך לא זוהתה</div>');
+  }
+
+  // Parse rows
+  const newTrades = [];
+  let skipped = 0;
+  for (let i = headerIdx + 1; i < raw.length; i++) {
+    const r = raw[i];
+    if (!r || !Array.isArray(r)) { skipped++; continue; }
+
+    const get = f => colMap[f] !== undefined && colMap[f] < r.length ? r[colMap[f]] : undefined;
+    const gs = f => String(get(f) || '').trim();
+    const gn = f => num(get(f));
+
+    const dateVal = get('date');
+    const nameVal = gs('name');
+
+    // Skip empty rows — but be lenient (some rows have date but no name, like fee rows)
+    if (!dateVal && !nameVal) { skipped++; continue; }
+
+    const typeStr = gs('type');
+    const currency = gs('currency').replace(/\s/g, '');
+    let ticker = '';
+    if (hasTicker) {
+      const rawTicker = get('ticker');
+      ticker = rawTicker !== undefined && rawTicker !== null && rawTicker !== ''
+        ? String(rawTicker).replace(/\.0$/, '').trim()
+        : '';
+    }
+
+    let category = hasCategory ? gs('category') : inferCategory(typeStr, nameVal);
+    let market = hasMarket ? gs('market') : inferMarket(currency, typeStr);
+
+    const feeOp = gn('fee'), feeOther = gn('feeOther');
+    let feeTotal = gn('feeTotal');
+    if (!feeTotal) feeTotal = feeOp + feeOther;
+
+    let price = gn('price');
+
+    // SPARK: Israeli prices (שער ביצוע) are always in Agorot — convert to Shekels
+    // This applies to securities, forex (USD/ILS), and even nominal tax prices (100 → 1.00)
+    // Only the price column is in Agorot; amounts (תמורה) are already in Shekels
+    if (!hasCategory && currency.includes('₪') && price > 0) {
+      price = price / 100; // Agorot → Shekels
+    }
+
+    newTrades.push({
+      date: parseDate(dateVal), type: typeStr, category, name: nameVal,
+      ticker, market, qty: Math.abs(gn('qty')), price, currency,
+      fee: feeOp, feeOther, feeTotal,
+      amountFX: gn('amountFX'), amountNIS: gn('amountNIS'),
+      balance: gn('balance'), tax: gn('tax')
+    });
+  }
+
+  console.log('[Parser] Parsed', newTrades.length, 'trades, skipped', skipped, 'empty rows');
+
+  if (newTrades.length === 0) {
+    log.push('<div style="color:var(--orange)">⚠️ לא נמצאו פעולות בגיליון ('+skipped+' שורות ריקות דולגו)</div>');
+    log.push('<div style="color:var(--text2);font-size:.8rem">בדוק שהקובץ מכיל נתונים בפורמט SPARK או מאסטר</div>');
+    return log.join('');
+  }
+
+  // Merge (avoid duplicates)
+  if (journalData.length > 0 && newTrades.length > 0) {
+    const keys = new Set(journalData.map(t => t.date+'|'+t.type+'|'+t.name+'|'+t.qty+'|'+t.price));
+    let added = 0;
+    for (const t of newTrades) {
+      const k = t.date+'|'+t.type+'|'+t.name+'|'+t.qty+'|'+t.price;
+      if (!keys.has(k)) { journalData.push(t); keys.add(k); added++; }
+    }
+    log.push('<div style="color:var(--green)">✅ ' + added + ' פעולות חדשות (' + (newTrades.length-added) + ' כפולות דולגו)</div>');
+  } else {
+    journalData = journalData.concat(newTrades);
+    log.push('<div style="color:var(--green)">✅ ' + newTrades.length + ' פעולות נטענו</div>');
+  }
+
+  journalData.sort((a,b) => { const da = a.date?new Date(a.date):new Date(0); const db = b.date?new Date(b.date):new Date(0); return db-da; });
+
+  const cats = {};
+  journalData.forEach(t => { cats[t.category] = (cats[t.category]||0)+1; });
+  log.push('<div style="margin-top:8px;color:var(--text2)">' + Object.entries(cats).map(([k,v])=>'<span class="tag tag-'+(k==='קניה'?'buy':k==='מכירה'?'sell':k==='דיבידנד'?'div':k==='מס'?'tax':'other')+'">'+k+': '+v+'</span>').join(' ') + '</div>');
+  return log.join('');
+}
+
+// ==================== COMPUTE FIFO ====================
+function computeFIFO() {
+  const inventory = {};
+  fifoOpen = []; fifoPurchases = []; fifoClosed = [];
+
+  // Sort chronologically; on same date: buys before sells, so FIFO can match same-day trades
+  const catOrder = { 'קניה': 0, 'דיבידנד': 1, 'שונות': 2, 'מכירה': 3 };
+  const sorted = [...journalData].sort((a,b) => {
+    const da = a.date?new Date(a.date):new Date(0);
+    const db = b.date?new Date(b.date):new Date(0);
+    if (da-db !== 0) return da-db;
+    return (catOrder[a.category]??2) - (catOrder[b.category]??2);
+  });
+
+  for (const trade of sorted) {
+    const cat = trade.category;
+    const ticker = trade.ticker || trade.name;
+    if (!ticker) continue;
+
+    // "דיבידנד בעין" (in-kind dividend) — adds shares to inventory at the given price
+    if (/דיבידנד בעין/i.test(trade.type) && trade.qty > 0) {
+      if (!inventory[ticker]) inventory[ticker] = [];
+      inventory[ticker].push({
+        date: trade.date, qty: trade.qty, price: trade.price,
+        fee: 0, market: trade.market, currency: trade.currency, name: trade.name
+      });
+      continue;
+    }
+
+    // "הפחתת הון" (capital reduction) — removes shares from inventory FIFO
+    if (/הפחתת הון/i.test(trade.type)) {
+      let toRemove = Math.abs(trade.qty);
+      const lots = inventory[ticker] || [];
+      while (toRemove > 0 && lots.length > 0) {
+        const lot = lots[0];
+        const removeQty = Math.min(toRemove, lot.qty);
+        lot.qty -= removeQty;
+        toRemove -= removeQty;
+        if (lot.qty < 0.0001) lots.shift();
+      }
+      continue;
+    }
+
+    if (cat === 'קניה') {
+      if (!inventory[ticker]) inventory[ticker] = [];
+      inventory[ticker].push({
+        date: trade.date, qty: trade.qty, price: trade.price,
+        fee: trade.feeTotal, market: trade.market, currency: trade.currency, name: trade.name
+      });
+    } else if (cat === 'מכירה') {
+      let remaining = trade.qty;
+      const lots = inventory[ticker] || [];
+      while (remaining > 0 && lots.length > 0) {
+        const lot = lots[0];
+        const sellQty = Math.min(remaining, lot.qty);
+        const buyFeeAlloc = lot.fee * sellQty / lot.qty;
+        const sellFeeAlloc = trade.feeTotal * sellQty / trade.qty;
+        const costBasis = sellQty * lot.price + buyFeeAlloc;
+        const proceeds = sellQty * trade.price - sellFeeAlloc;
+
+        fifoClosed.push({
+          name: lot.name||trade.name, ticker, market: lot.market||trade.market,
+          currency: lot.currency||trade.currency, buyDate: lot.date, sellDate: trade.date,
+          qty: sellQty, buyPrice: lot.price, sellPrice: trade.price,
+          cost: buyFeeAlloc + sellFeeAlloc, costBasis, netProceeds: proceeds,
+          pnl: proceeds - costBasis, returnPct: costBasis ? (proceeds-costBasis)/costBasis : 0
+        });
+        lot.qty -= sellQty;
+        lot.fee -= buyFeeAlloc;
+        remaining -= sellQty;
+        if (lot.qty < 0.0001) lots.shift();
+      }
+    }
+  }
+
+  for (const [ticker, lots] of Object.entries(inventory)) {
+    const validLots = lots.filter(l => l.qty > 0.0001);
+    if (validLots.length === 0) continue;
+    const totalQty = validLots.reduce((s,l) => s+l.qty, 0);
+    const totalCost = validLots.reduce((s,l) => s + l.qty*l.price + l.fee, 0);
+
+    fifoOpen.push({
+      name: validLots[0].name, ticker, market: validLots[0].market,
+      currency: validLots[0].currency, qty: totalQty,
+      avgCost: totalCost/totalQty, totalCost,
+      firstBuy: validLots[0].date, numPurchases: validLots.length
+    });
+
+    validLots.forEach((lot, idx) => {
+      fifoPurchases.push({
+        name: lot.name, ticker, purchaseNum: idx+1, currency: lot.currency,
+        buyDate: lot.date, qty: lot.qty, buyPrice: lot.price, fee: lot.fee,
+        costPerUnit: (lot.qty*lot.price+lot.fee)/lot.qty, costBasis: lot.qty*lot.price+lot.fee
+      });
+    });
+  }
+}
+
+// ==================== COMPUTE RETURNS ====================
+function computeReturns() {
+  returnsData = { us: {}, il: {} };
+  for (const pos of fifoClosed) {
+    const yr = pos.sellDate ? new Date(pos.sellDate).getFullYear() : new Date().getFullYear();
+    if (isNaN(yr)) continue;
+    const key = (pos.market||'').includes('ארה') || pos.currency==='$' ? 'us' : 'il';
+    if (!returnsData[key][yr]) returnsData[key][yr] = { realized:0, costBasis:0, returnPct:0, dividend:0, numTrades:0 };
+    returnsData[key][yr].realized += pos.pnl||0;
+    returnsData[key][yr].costBasis += pos.costBasis||0;
+    returnsData[key][yr].numTrades++;
+  }
+  for (const mkt of ['us','il']) {
+    for (const yr of Object.keys(returnsData[mkt])) {
+      const d = returnsData[mkt][yr];
+      d.returnPct = d.costBasis ? d.realized/d.costBasis : 0;
+    }
+  }
+  for (const trade of journalData) {
+    if (trade.category !== 'דיבידנד') continue;
+    const yr = trade.date ? new Date(trade.date).getFullYear() : new Date().getFullYear();
+    if (isNaN(yr)) continue;
+    const key = (trade.market||'').includes('ארה') || trade.currency==='$' ? 'us' : 'il';
+    if (!returnsData[key][yr]) returnsData[key][yr] = { realized:0, costBasis:0, returnPct:0, dividend:0, numTrades:0 };
+    returnsData[key][yr].dividend += Math.abs(trade.amountFX||trade.amountNIS||0);
+  }
+}
+
+// ==================== RENDER ALL ====================
+function renderAll() { renderDashboard(); renderJournal(); renderFIFO(); renderReturns(); renderFees(); renderCharts(); }
+
+function renderDashboard() {
+  document.getElementById('totalTrades').textContent = journalData.length.toLocaleString();
+  const buys = journalData.filter(t=>t.category==='קניה').length;
+  const sells = journalData.filter(t=>t.category==='מכירה').length;
+  document.getElementById('totalTradesSub').textContent = journalData.length ? buys+' קניות | '+sells+' מכירות' : 'אין נתונים — העלה קובץ';
+
+  document.getElementById('openPositions').textContent = fifoOpen.length;
+  document.getElementById('openPositionsSub').textContent = fifoOpen.length ? fifoOpen.map(p=>displayId(p.ticker,p.name)).slice(0,5).join(', ') + (fifoOpen.length>5 ? '...' : '') : 'ניירות ערך';
+
+  const usPnl = Object.values(returnsData.us).reduce((s,d)=>s+(d.realized||0),0);
+  const ilPnl = Object.values(returnsData.il).reduce((s,d)=>s+(d.realized||0),0);
+  const el1 = document.getElementById('realizedPnlUS');
+  el1.textContent = '$'+usPnl.toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2});
+  el1.className = 'card-value '+(usPnl>=0?'positive':'negative');
+  const el2 = document.getElementById('realizedPnlIL');
+  el2.textContent = '₪'+ilPnl.toLocaleString('he',{minimumFractionDigits:2,maximumFractionDigits:2});
+  el2.className = 'card-value '+(ilPnl>=0?'positive':'negative');
+
+  // Combined PnL in ILS
+  const totalPnlILS = ilPnl + (usPnl * usdIlsRate);
+  const el3 = document.getElementById('totalPnlILS');
+  el3.textContent = '₪'+totalPnlILS.toLocaleString('he',{minimumFractionDigits:2,maximumFractionDigits:2});
+  el3.className = 'card-value '+(totalPnlILS>=0?'positive':'negative');
+  document.getElementById('totalPnlILSSub').textContent = 'שער: $1 = ₪'+usdIlsRate.toFixed(2);
+
+  // Portfolio market value & unrealized PnL
+  const hasPrices = Object.keys(marketPrices).length > 0;
+  if (hasPrices && fifoOpen.length) {
+    let totalMktVal = 0, totalCostVal = 0;
+    fifoOpen.forEach(p => {
+      const mp = getMarketPrice(p.ticker);
+      if (mp) {
+        totalMktVal += toILS(mp.price * p.qty, p.currency);
+        totalCostVal += toILS(p.totalCost, p.currency);
+      } else {
+        totalMktVal += toILS(p.totalCost, p.currency);
+        totalCostVal += toILS(p.totalCost, p.currency);
+      }
+    });
+    const unrealizedTotal = totalMktVal - totalCostVal;
+    document.getElementById('portfolioValue').textContent = '₪'+totalMktVal.toLocaleString('he',{minimumFractionDigits:0,maximumFractionDigits:0});
+    document.getElementById('portfolioValueSub').textContent = fifoOpen.length + ' פוזיציות';
+    const elU = document.getElementById('unrealizedPnl');
+    elU.textContent = (unrealizedTotal>=0?'+':'')+'₪'+unrealizedTotal.toLocaleString('he',{minimumFractionDigits:0,maximumFractionDigits:0});
+    elU.className = 'card-value '+(unrealizedTotal>=0?'positive':'negative');
+    document.getElementById('unrealizedPnlSub').textContent = totalCostVal ? (unrealizedTotal>=0?'+':'')+(unrealizedTotal/totalCostVal*100).toFixed(1)+'% על עלות' : '';
+  }
+
+  const totalFeesVal = journalData.reduce((s,t)=>{
+    const fee = t.feeTotal||0;
+    const isUS = (t.market||'').includes('ארה');
+    return s + (isUS ? fee * usdIlsRate : fee);
+  },0);
+  document.getElementById('totalFees').textContent = '₪'+totalFeesVal.toFixed(2);
+
+  const totalDiv = Object.values(returnsData.us).reduce((s,d)=>s+(d.dividend||0),0);
+  document.getElementById('totalDividends').textContent = '$'+totalDiv.toFixed(2);
+
+  // === TRADING STATS === (exclude currency holdings like USD/ILS)
+  const statsSection = document.getElementById('tradingStatsSection');
+  const fifoClosedTrades = fifoClosed.filter(p => !isCurrencyHolding(p.ticker, p.name));
+  if (fifoClosedTrades.length === 0) { statsSection.style.display = 'none'; return; }
+  statsSection.style.display = 'block';
+
+  const wins = fifoClosedTrades.filter(p => (p.pnl||0) > 0);
+  const losses = fifoClosedTrades.filter(p => (p.pnl||0) < 0);
+  const even = fifoClosedTrades.filter(p => (p.pnl||0) === 0);
+  const winRate = fifoClosedTrades.length ? (wins.length / fifoClosedTrades.length * 100) : 0;
+
+  document.getElementById('statWinRate').textContent = winRate.toFixed(1) + '%';
+  document.getElementById('statWinRate').className = 'card-value ' + (winRate >= 50 ? 'positive' : 'negative');
+  document.getElementById('statWinRateSub').textContent = wins.length + ' רווח | ' + losses.length + ' הפסד' + (even.length ? ' | ' + even.length + ' אפס' : '') + ' מתוך ' + fifoClosedTrades.length;
+
+  // Avg win / avg loss (convert all to ILS for fair comparison)
+  const toILSpos = (p) => { const isUS = (p.market||'').includes('ארה') || p.currency==='$'; return isUS ? (p.pnl||0)*usdIlsRate : (p.pnl||0); };
+  const avgWin = wins.length ? wins.reduce((s,p) => s + toILSpos(p), 0) / wins.length : 0;
+  const avgLoss = losses.length ? losses.reduce((s,p) => s + toILSpos(p), 0) / losses.length : 0;
+  document.getElementById('statAvgWin').textContent = '₪' + avgWin.toFixed(2);
+  document.getElementById('statAvgWin').className = 'card-value positive';
+  document.getElementById('statAvgLoss').textContent = '₪' + avgLoss.toFixed(2);
+  document.getElementById('statAvgLoss').className = 'card-value negative';
+
+  // Profit factor = gross profit / gross loss
+  const grossProfit = wins.reduce((s,p) => s + toILSpos(p), 0);
+  const grossLoss = Math.abs(losses.reduce((s,p) => s + toILSpos(p), 0));
+  const profitFactor = grossLoss > 0 ? (grossProfit / grossLoss) : (grossProfit > 0 ? '∞' : 0);
+  const pfText = typeof profitFactor === 'string' ? profitFactor : profitFactor.toFixed(2);
+  document.getElementById('statRatio').textContent = pfText;
+  document.getElementById('statRatio').className = 'card-value ' + ((typeof profitFactor === 'string' || profitFactor >= 1) ? 'positive' : 'negative');
+
+  // Avg holding days
+  const holdDays = fifoClosedTrades.map(p => {
+    if (!p.buyDate || !p.sellDate) return null;
+    const diff = (new Date(p.sellDate) - new Date(p.buyDate)) / (1000*60*60*24);
+    return diff >= 0 ? diff : null;
+  }).filter(d => d !== null);
+  const avgDays = holdDays.length ? holdDays.reduce((s,d) => s+d, 0) / holdDays.length : 0;
+  const minDays = holdDays.length ? Math.min(...holdDays) : 0;
+  const maxDays = holdDays.length ? Math.max(...holdDays) : 0;
+  document.getElementById('statAvgDays').textContent = avgDays.toFixed(0) + ' ימים';
+  document.getElementById('statAvgDaysSub').textContent = 'מינ׳ ' + minDays.toFixed(0) + ' | מקס׳ ' + maxDays.toFixed(0);
+
+  // Best/worst trade (by ILS pnl)
+  const sorted = [...fifoClosedTrades].sort((a,b) => toILSpos(b) - toILSpos(a));
+  const best = sorted[0];
+  const worst = sorted[sorted.length - 1];
+  if (best) {
+    document.getElementById('statBestPnl').textContent = '₪' + toILSpos(best).toFixed(2);
+    document.getElementById('statBestPnl').className = 'card-value positive';
+    document.getElementById('statBestName').textContent = displayId(best.ticker, best.name) + ' · ' + formatDate(best.sellDate);
+  }
+  if (worst) {
+    document.getElementById('statWorstPnl').textContent = '₪' + toILSpos(worst).toFixed(2);
+    document.getElementById('statWorstPnl').className = 'card-value negative';
+    document.getElementById('statWorstName').textContent = displayId(worst.ticker, worst.name) + ' · ' + formatDate(worst.sellDate);
+  }
+
+  // Best % return
+  const sortedPct = [...fifoClosedTrades].sort((a,b) => (b.returnPct||0) - (a.returnPct||0));
+  const bestPct = sortedPct[0];
+  if (bestPct) {
+    document.getElementById('statBestPct').textContent = ((bestPct.returnPct||0)*100).toFixed(1) + '%';
+    document.getElementById('statBestPct').className = 'card-value positive';
+    document.getElementById('statBestPctName').textContent = displayId(bestPct.ticker, bestPct.name) + ' · ' + formatDate(bestPct.sellDate);
+  }
+}
+
+// Display helper: Israeli securities have numeric tickers — show name instead
+function displayId(ticker, name) {
+  if (!ticker) return name || '';
+  return /^\d+$/.test(String(ticker).trim()) ? (name || ticker) : ticker;
+}
+// Currency holding detection (e.g. USD/ILS) — checks ticker and name
+function isCurrencyHolding(ticker, name) {
+  const combined = (String(ticker||'') + ' ' + String(name||'')).toUpperCase();
+  return combined.includes('USD/ILS');
+}
+
+function renderJournal() {
+  const search = document.getElementById('journalSearch').value.toLowerCase();
+  const catF = document.getElementById('journalFilterCat').value;
+  const mktF = document.getElementById('journalFilterMarket').value;
+
+  let filtered = journalData.map((t,i) => ({...t, _idx:i})).filter(t => {
+    if (catF && t.category !== catF) return false;
+    if (mktF && t.market !== mktF) return false;
+    if (search && ![t.name,t.ticker,t.type,t.category,t.market].join(' ').toLowerCase().includes(search)) return false;
+    return true;
+  });
+  filtered.sort((a,b) => {
+    let va=a[sortCol], vb=b[sortCol];
+    if (sortCol==='date') { va=va?new Date(va):new Date(0); vb=vb?new Date(vb):new Date(0); }
+    if (typeof va==='string') return va.localeCompare(vb)*sortDir;
+    return ((va||0)-(vb||0))*sortDir;
+  });
+
+  document.getElementById('journalCount').textContent = filtered.length+' פעולות';
+  document.getElementById('journalEmpty').style.display = filtered.length?'none':'block';
+  document.getElementById('journalBody').innerHTML = filtered.map(t => {
+    const catCls = t.category==='קניה'?'tag-buy':t.category==='מכירה'?'tag-sell':t.category==='דיבידנד'?'tag-div':t.category==='מס'?'tag-tax':t.category==='הפקדה/משיכה'?'tag-deposit':'tag-other';
+    const i = t._idx;
+    return '<tr data-idx="'+i+'"><td style="white-space:nowrap;position:sticky;right:0;background:var(--bg2);z-index:1"><span onclick="editTrade('+i+')" style="cursor:pointer;font-size:.85rem;padding:2px 4px" title="ערוך">✏️</span> <span onclick="deleteTrade('+i+')" style="cursor:pointer;font-size:.85rem;padding:2px 4px" title="מחק">🗑️</span></td><td>'+formatDate(t.date)+'</td><td>'+t.type+'</td><td><span class="tag '+catCls+'">'+t.category+'</span></td><td>'+t.name+'</td><td><strong>'+displayId(t.ticker,t.name)+'</strong></td><td>'+t.market+'</td><td>'+(t.qty?t.qty.toLocaleString():'')+'</td><td>'+(t.price?t.price.toLocaleString('en',{minimumFractionDigits:2}):'')+'</td><td>'+t.currency+'</td><td>'+(t.feeTotal?t.feeTotal.toFixed(2):'0')+'</td><td class="'+(t.amountFX>0?'positive':t.amountFX<0?'negative':'')+'">'+(t.amountFX?t.amountFX.toFixed(2):'')+'</td><td>'+(t.amountNIS?t.amountNIS.toFixed(2):'')+'</td><td>'+(t.balance?t.balance.toFixed(2):'')+'</td><td>'+(t.tax?t.tax.toFixed(2):'')+'</td></tr>';
+  }).join('');
+}
+function sortJournal(col) { if(sortCol===col) sortDir*=-1; else { sortCol=col; sortDir=-1; } renderJournal(); }
+
+function renderFIFO() {
+  document.getElementById('fifoOpenEmpty').style.display = fifoOpen.length?'none':'block';
+  document.getElementById('fifoClosedEmpty').style.display = fifoClosed.length?'none':'block';
+  // Consolidate USD/ILS open positions into one row
+  const regOpen = fifoOpen.filter(p => !isCurrencyHolding(p.ticker, p.name));
+  const fxOpen = fifoOpen.filter(p => isCurrencyHolding(p.ticker, p.name));
+  let consolidatedOpen = [...regOpen];
+  if (fxOpen.length) {
+    const totalQty = fxOpen.reduce((s,p) => s + p.qty, 0);
+    const totalCostFX = fxOpen.reduce((s,p) => s + (p.totalCost||0), 0);
+    const avgCostFX = totalQty ? totalCostFX / totalQty : 0;
+    const earliestBuy = fxOpen.reduce((min,p) => (!min || (p.firstBuy && p.firstBuy < min)) ? p.firstBuy : min, null);
+    consolidatedOpen.push({ name:'דולר/שקל', ticker:'USD/ILS', market:fxOpen[0].market, currency:fxOpen[0].currency, qty:totalQty, avgCost:avgCostFX, totalCost:totalCostFX, firstBuy:earliestBuy, _isFXConsolidated:true });
+  }
+  document.getElementById('fifoOpenBody').innerHTML = consolidatedOpen.map(p => {
+    const mp = getMarketPrice(p.ticker);
+    // For consolidated USD/ILS, use the current exchange rate as market price
+    const mktPrice = p._isFXConsolidated ? usdIlsRate : (mp ? mp.price : null);
+    const mktValue = mktPrice !== null ? mktPrice * p.qty : null;
+    const unrealized = mktValue !== null ? mktValue - p.totalCost : null;
+    const unrealizedPct = unrealized !== null && p.totalCost ? unrealized / p.totalCost : null;
+    const pClass = unrealized !== null ? (unrealized >= 0 ? 'positive' : 'negative') : '';
+    return '<tr><td>'+p.name+'</td><td><strong>'+displayId(p.ticker,p.name)+'</strong></td><td>'+p.market+'</td><td>'+p.currency+'</td><td>'+p.qty.toLocaleString()+'</td><td>'+(p.avgCost||0).toFixed(2)+'</td><td>'+(p.totalCost||0).toFixed(2)+'</td>'
+      +'<td style="color:var(--accent2)">'+(mktPrice !== null ? mktPrice.toFixed(2)+(p._isFXConsolidated ? ' <span style="font-size:.65rem;color:var(--text2)">(שער חליפין)</span>' : ' <span onclick="setManualPrice(\''+p.ticker.replace(/'/g,"\\'")+'\',\''+p.currency+'\',\''+(p.name||'').replace(/'/g,"\\'")+'\')" style="cursor:pointer;opacity:.5;font-size:.7rem" title="עדכון ידני">✏️</span>') : '<span onclick="setManualPrice(\''+p.ticker.replace(/'/g,"\\'")+'\',\''+p.currency+'\',\''+(p.name||'').replace(/'/g,"\\'")+'\')" style="cursor:pointer;color:var(--accent2);font-size:.8rem" title="הזן מחיר ידנית">✏️ הזן</span>')+'</td>'
+      +'<td style="font-weight:600">'+(mktValue !== null ? mktValue.toFixed(2) : '—')+'</td>'
+      +'<td class="'+pClass+'">'+(unrealized !== null ? (unrealized>=0?'+':'')+unrealized.toFixed(2) : '—')+'</td>'
+      +'<td class="'+pClass+'">'+(unrealizedPct !== null ? (unrealizedPct>=0?'+':'')+(unrealizedPct*100).toFixed(1)+'%' : '—')+'</td>'
+      +'<td>'+formatDate(p.firstBuy)+'</td></tr>';
+  }).join('');
+  const regPurchases = fifoPurchases.filter(p => !isCurrencyHolding(p.ticker, p.name));
+  const fxPurchases = fifoPurchases.filter(p => isCurrencyHolding(p.ticker, p.name));
+  const renderPurchaseRow = p => '<tr><td>'+p.name+'</td><td><strong>'+displayId(p.ticker,p.name)+'</strong></td><td>'+p.purchaseNum+'</td><td>'+p.currency+'</td><td>'+formatDate(p.buyDate)+'</td><td>'+p.qty.toLocaleString()+'</td><td>'+(p.buyPrice||0).toFixed(2)+'</td><td>'+(p.fee||0).toFixed(2)+'</td><td>'+(p.costPerUnit||0).toFixed(2)+'</td><td>'+(p.costBasis||0).toFixed(2)+'</td></tr>';
+  let purchaseHtml = regPurchases.map(renderPurchaseRow).join('');
+  if (fxPurchases.length) {
+    purchaseHtml += '<tr onclick="document.getElementById(\'fxPurchaseRows\').style.display=document.getElementById(\'fxPurchaseRows\').style.display===\'none\'?\'\':\'none\';this.querySelector(\'.fx-arrow\').textContent=document.getElementById(\'fxPurchaseRows\').style.display===\'none\'?\'▶\':\'▼\'" style="cursor:pointer;background:var(--bg3)">'
+      +'<td colspan="10" style="color:var(--accent2);font-weight:600;padding:10px 14px"><span class="fx-arrow">▶</span> 💱 רכישות מטבע (USD/ILS) — '+fxPurchases.length+' רשומות</td></tr>';
+    purchaseHtml += '</tbody><tbody id="fxPurchaseRows" style="display:none">' + fxPurchases.map(renderPurchaseRow).join('');
+  }
+  document.getElementById('fifoPurchasesBody').innerHTML = purchaseHtml;
+  document.getElementById('fifoClosedBody').innerHTML = fifoClosed.map(p => '<tr><td>'+p.name+'</td><td><strong>'+displayId(p.ticker,p.name)+'</strong></td><td>'+p.market+'</td><td>'+p.currency+'</td><td>'+formatDate(p.buyDate)+'</td><td>'+formatDate(p.sellDate)+'</td><td>'+p.qty.toLocaleString()+'</td><td>'+(p.buyPrice||0).toFixed(2)+'</td><td>'+(p.sellPrice||0).toFixed(2)+'</td><td>'+(p.cost||0).toFixed(2)+'</td><td>'+(p.costBasis||0).toFixed(2)+'</td><td>'+(p.netProceeds||0).toFixed(2)+'</td><td class="'+((p.pnl||0)>=0?'positive':'negative')+'">'+(p.pnl||0).toFixed(2)+'</td><td class="'+((p.returnPct||0)>=0?'positive':'negative')+'">'+(p.returnPct?(p.returnPct*100).toFixed(1)+'%':'')+'</td></tr>').join('');
+}
+
+let currentReturnsView = 'closed';
+
+function switchReturnsView(view) {
+  currentReturnsView = view;
+  document.getElementById('returnsViewClosed').style.display = view==='closed' ? 'block' : 'none';
+  document.getElementById('returnsViewAll').style.display = view==='all' ? 'block' : 'none';
+  document.getElementById('btnRetClosed').className = 'btn ' + (view==='closed' ? 'btn-primary' : 'btn-secondary');
+  document.getElementById('btnRetAll').className = 'btn ' + (view==='all' ? 'btn-primary' : 'btn-secondary');
+}
+
+function renderReturns() {
+  // === CLOSED POSITIONS ===
+  for (const [mkt, label] of [['us','US'],['il','IL']]) {
+    const sym = mkt==='us'?'$':'₪';
+    const years = Object.keys(returnsData[mkt]).sort();
+    const tot = { realized:0, costBasis:0, dividend:0, numTrades:0 };
+    let html = years.map(yr => {
+      const d = returnsData[mkt][yr];
+      tot.realized+=d.realized||0; tot.costBasis+=d.costBasis||0; tot.dividend+=d.dividend||0; tot.numTrades+=d.numTrades||0;
+      return '<div class="summary-row"><span>'+yr+'</span><span class="'+((d.realized||0)>=0?'positive':'negative')+'">'+sym+(d.realized||0).toFixed(2)+'</span><span>'+(d.returnPct*100||0).toFixed(1)+'%</span><span>'+sym+(d.dividend||0).toFixed(2)+'</span><span>'+(d.numTrades||0)+' עסקאות</span></div>';
+    }).join('');
+    if (years.length) {
+      const tr = tot.costBasis?(tot.realized/tot.costBasis*100):0;
+      html += '<div class="summary-row" style="font-weight:700;border-top:2px solid var(--border);padding-top:12px;margin-top:4px"><span>סה״כ</span><span class="'+(tot.realized>=0?'positive':'negative')+'">'+sym+tot.realized.toFixed(2)+'</span><span>'+tr.toFixed(1)+'%</span><span>'+sym+tot.dividend.toFixed(2)+'</span><span>'+tot.numTrades+' עסקאות</span></div>';
+    } else { html = '<div style="color:var(--text2);text-align:center;padding:20px">אין נתונים</div>'; }
+    document.getElementById('returns'+label+'Year').innerHTML = html;
+  }
+
+  // === ALL POSITIONS (closed + open unrealized) ===
+  // Compute unrealized by market and year (using first buy year)
+  const unrealizedByMktYr = { us:{}, il:{} };
+  const openCostByMktYr = { us:{}, il:{} };
+  for (const pos of fifoOpen) {
+    const mkt = (pos.market||'').includes('ארה') || pos.currency==='$' ? 'us' : 'il';
+    const yr = pos.firstBuy ? new Date(pos.firstBuy).getFullYear() : new Date().getFullYear();
+    if (isNaN(yr)) continue;
+    const mp = getMarketPrice(pos.ticker);
+    const mktPrice = mp ? mp.price : null;
+    const unrealized = mktPrice !== null ? (mktPrice * pos.qty) - (pos.totalCost||0) : 0;
+    if (!unrealizedByMktYr[mkt][yr]) unrealizedByMktYr[mkt][yr] = 0;
+    if (!openCostByMktYr[mkt][yr]) openCostByMktYr[mkt][yr] = 0;
+    unrealizedByMktYr[mkt][yr] += unrealized;
+    openCostByMktYr[mkt][yr] += pos.totalCost||0;
+  }
+
+  for (const [mkt, label] of [['us','US'],['il','IL']]) {
+    const sym = mkt==='us'?'$':'₪';
+    // Merge all years from closed + open
+    const allYears = [...new Set([...Object.keys(returnsData[mkt]), ...Object.keys(unrealizedByMktYr[mkt])])].sort();
+    const tot = { realized:0, unrealized:0, costBasis:0, dividend:0 };
+    let html = allYears.map(yr => {
+      const closed = returnsData[mkt][yr] || {};
+      const realized = closed.realized || 0;
+      const unrealized = unrealizedByMktYr[mkt][yr] || 0;
+      const total = realized + unrealized;
+      const cost = (closed.costBasis||0) + (openCostByMktYr[mkt][yr]||0);
+      const pct = cost ? (total/cost*100) : 0;
+      const div = closed.dividend || 0;
+      tot.realized += realized; tot.unrealized += unrealized; tot.costBasis += cost; tot.dividend += div;
+      return '<div class="summary-row"><span>'+yr+'</span><span class="'+(realized>=0?'positive':'negative')+'">'+sym+realized.toFixed(2)+'</span><span class="'+(unrealized>=0?'positive':'negative')+'">'+sym+unrealized.toFixed(2)+'</span><span class="'+(total>=0?'positive':'negative')+'" style="font-weight:600">'+sym+total.toFixed(2)+'</span><span>'+pct.toFixed(1)+'%</span><span>'+sym+div.toFixed(2)+'</span></div>';
+    }).join('');
+    if (allYears.length) {
+      const totAll = tot.realized + tot.unrealized;
+      const totPct = tot.costBasis ? (totAll/tot.costBasis*100) : 0;
+      html += '<div class="summary-row" style="font-weight:700;border-top:2px solid var(--border);padding-top:12px;margin-top:4px"><span>סה״כ</span><span class="'+(tot.realized>=0?'positive':'negative')+'">'+sym+tot.realized.toFixed(2)+'</span><span class="'+(tot.unrealized>=0?'positive':'negative')+'">'+sym+tot.unrealized.toFixed(2)+'</span><span class="'+(totAll>=0?'positive':'negative')+'" style="font-weight:700">'+sym+totAll.toFixed(2)+'</span><span>'+totPct.toFixed(1)+'%</span><span>'+sym+tot.dividend.toFixed(2)+'</span></div>';
+    } else { html = '<div style="color:var(--text2);text-align:center;padding:20px">אין נתונים — עדכן מחירי שוק</div>'; }
+    document.getElementById('returnsAll'+label+'Year').innerHTML = html;
+  }
+
+  // === PER-TICKER PERFORMANCE TABLE ===
+  const tickerMap = {};
+  // Closed positions
+  for (const p of fifoClosed) {
+    const isFX = isCurrencyHolding(p.ticker, p.name);
+    const key = isFX ? '__USD_ILS__' : ((p.ticker||'') + '|' + (p.name||''));
+    if (!tickerMap[key]) tickerMap[key] = { ticker: isFX ? 'USD/ILS' : p.ticker, name: isFX ? 'דולר/שקל' : p.name, market:p.market, currency:p.currency, closed:[], isOpen:false, isFX };
+    tickerMap[key].closed.push(p);
+  }
+  // Mark open positions
+  for (const p of fifoOpen) {
+    const isFX = isCurrencyHolding(p.ticker, p.name);
+    const key = isFX ? '__USD_ILS__' : ((p.ticker||'') + '|' + (p.name||''));
+    if (!tickerMap[key]) tickerMap[key] = { ticker: isFX ? 'USD/ILS' : p.ticker, name: isFX ? 'דולר/שקל' : p.name, market:p.market, currency:p.currency, closed:[], isOpen:false, isFX };
+    tickerMap[key].isOpen = true;
+  }
+
+  const toILSp = (pnl, mkt, cur) => { const isUS = (mkt||'').includes('ארה') || cur==='$'; return isUS ? pnl*usdIlsRate : pnl; };
+  const perTickerRows = Object.values(tickerMap).map(t => {
+    const trades = t.closed;
+    const totalPnlILS = trades.reduce((s,p) => s + toILSp(p.pnl||0, p.market, p.currency), 0);
+    const totalCost = trades.reduce((s,p) => s + (p.costBasis||0), 0);
+    const retPct = totalCost ? (trades.reduce((s,p)=>s+(p.pnl||0),0) / totalCost * 100) : 0;
+    const winsCount = trades.filter(p => (p.pnl||0) > 0).length;
+    const wr = trades.length ? (winsCount/trades.length*100) : 0;
+    const days = trades.map(p => { if(!p.buyDate||!p.sellDate) return null; const d=(new Date(p.sellDate)-new Date(p.buyDate))/(86400000); return d>=0?d:null; }).filter(d=>d!==null);
+    const avgD = days.length ? (days.reduce((s,d)=>s+d,0)/days.length) : null;
+    const status = t.isOpen ? '<span class="tag tag-buy">פתוח</span>' : '<span class="tag tag-sell">סגור</span>';
+    return { name: displayId(t.ticker, t.name), market: t.market, numTrades: trades.length, wr, pnlILS: totalPnlILS, retPct, avgDays: avgD, status, sortPnl: totalPnlILS, isFX: t.isFX };
+  }).sort((a,b) => b.sortPnl - a.sortPnl);
+
+  // Separate regular tickers from FX holdings
+  const regularRows = perTickerRows.filter(r => !r.isFX);
+  const fxRows = perTickerRows.filter(r => r.isFX);
+
+  const renderRow = r =>
+    '<tr><td><strong>'+r.name+'</strong></td><td>'+r.market+'</td><td>'+r.numTrades+'</td>'
+    +'<td class="'+(r.wr>=50?'positive':'negative')+'">'+r.wr.toFixed(0)+'%</td>'
+    +'<td class="'+(r.pnlILS>=0?'positive':'negative')+'" style="font-weight:600">₪'+r.pnlILS.toFixed(2)+'</td>'
+    +'<td class="'+(r.retPct>=0?'positive':'negative')+'">'+r.retPct.toFixed(1)+'%</td>'
+    +'<td>'+(r.avgDays!==null?r.avgDays.toFixed(0)+' ימים':'—')+'</td>'
+    +'<td>'+r.status+'</td></tr>';
+
+  let html = regularRows.length ? regularRows.map(renderRow).join('') : '<tr><td colspan="8" style="text-align:center;color:var(--text2);padding:20px">אין עסקאות סגורות</td></tr>';
+  if (fxRows.length) {
+    html += '<tr class="fx-toggle-row" onclick="document.getElementById(\'fxPerTickerRows\').style.display=document.getElementById(\'fxPerTickerRows\').style.display===\'none\'?\'\':\'none\';this.querySelector(\'.fx-arrow\').textContent=document.getElementById(\'fxPerTickerRows\').style.display===\'none\'?\'▶\':\'▼\'" style="cursor:pointer;background:var(--bg3)">'
+      +'<td colspan="8" style="color:var(--accent2);font-weight:600;padding:10px 14px"><span class="fx-arrow">▶</span> 💱 אחזקות מטבע (USD/ILS) — '+fxRows.length+' רשומות</td></tr>';
+    html += '<tbody id="fxPerTickerRows" style="display:none">' + fxRows.map(renderRow).join('') + '</tbody>';
+  }
+  document.getElementById('perTickerTable').innerHTML = html;
+}
+
+function renderFees() {
+  const il = journalData.filter(t=>(t.market||'').includes('ישראל'));
+  const us = journalData.filter(t=>(t.market||'').includes('ארה'));
+  document.getElementById('feeILOp').textContent = '₪'+il.reduce((s,t)=>s+(t.fee||0),0).toFixed(2);
+  document.getElementById('feeILOther').textContent = '₪'+il.reduce((s,t)=>s+(t.feeOther||0),0).toFixed(2);
+  document.getElementById('feeILTotal').textContent = '₪'+il.reduce((s,t)=>s+(t.feeTotal||0),0).toFixed(2);
+  document.getElementById('feeUSOp').textContent = '$'+us.reduce((s,t)=>s+(t.fee||0),0).toFixed(2);
+  document.getElementById('feeUSOther').textContent = '$'+us.reduce((s,t)=>s+(t.feeOther||0),0).toFixed(2);
+  const usFeeTotal = us.reduce((s,t)=>s+(t.feeTotal||0),0);
+  document.getElementById('feeUSTotal').textContent = '$'+usFeeTotal.toFixed(2);
+  document.getElementById('feeUSinILS').textContent = '₪'+(usFeeTotal * usdIlsRate).toFixed(2);
+}
+
+function renderCharts() {
+  Object.values(charts).forEach(c => { try{c.destroy();}catch(e){} });
+  charts = {};
+  const cs = getComputedStyle(document.documentElement);
+  const chartText = cs.getPropertyValue('--chart-text').trim()||'#9498b3';
+  const chartGrid = cs.getPropertyValue('--chart-grid').trim()||'rgba(45,49,72,.5)';
+  const cOpts = { responsive:true, maintainAspectRatio:false, plugins:{legend:{labels:{color:chartText,font:{size:12}}}}, scales:{x:{ticks:{color:chartText},grid:{color:chartGrid}},y:{ticks:{color:chartText},grid:{color:chartGrid}}} };
+  const pieOpts = { responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'right',labels:{color:chartText}}} };
+
+  // Returns by year
+  const allYears = [...new Set([...Object.keys(returnsData.us),...Object.keys(returnsData.il)])].sort();
+  if (allYears.length) {
+    charts.ry = new Chart(document.getElementById('chartReturnsYear'), { type:'bar', data:{ labels:allYears, datasets:[ {label:'ארה"ב ($)',data:allYears.map(y=>returnsData.us[y]?.realized||0),backgroundColor:'#6c5ce7'}, {label:'ישראל (₪)',data:allYears.map(y=>returnsData.il[y]?.realized||0),backgroundColor:'#00b894'} ] }, options:cOpts });
+  }
+  // Portfolio pie — consolidate USD/ILS into one slice
+  const colors = ['#6c5ce7','#00b894','#ff6b6b','#74b9ff','#fdcb6e','#a29bfe','#fab1a0','#55efc4','#fd79a8','#636e72'];
+  if (fifoOpen.length) {
+    const hasMktPrices = Object.keys(marketPrices).length > 0;
+    // Build consolidated list: regular + one merged FX entry
+    const pieRegular = fifoOpen.filter(p => !isCurrencyHolding(p.ticker, p.name));
+    const pieFX = fifoOpen.filter(p => isCurrencyHolding(p.ticker, p.name));
+    const piePositions = [...pieRegular];
+    if (pieFX.length) {
+      const fxTotalQty = pieFX.reduce((s,p) => s+p.qty, 0);
+      const fxTotalCost = pieFX.reduce((s,p) => s+(p.totalCost||0), 0);
+      piePositions.push({ ticker:'USD/ILS', name:'💱 דולר/שקל', currency:pieFX[0].currency, qty:fxTotalQty, totalCost:fxTotalCost, _isFXConsolidated:true });
+    }
+    const pieData = piePositions.map(p => {
+      if (p._isFXConsolidated) return p.qty * usdIlsRate; // USD value in ILS
+      const mp = getMarketPrice(p.ticker);
+      if (mp) return toILS(mp.price * p.qty, p.currency);
+      return toILS(p.totalCost||0, p.currency);
+    });
+    const pieTitle = hasMktPrices ? '🥧 פיזור תיק — שווי שוק (₪)' : '🥧 פיזור תיק — עלות (₪)';
+    document.querySelector('#chartPortfolio').closest('.chart-box').querySelector('h4').textContent = pieTitle;
+    const pieTotal = pieData.reduce((s,v)=>s+v,0);
+    const pieLabels = piePositions.map((p,i)=>{ const pct=pieTotal?(pieData[i]/pieTotal*100).toFixed(1):'0'; return displayId(p.ticker,p.name)+' ('+pct+'%)'; });
+    charts.pf = new Chart(document.getElementById('chartPortfolio'), { type:'doughnut', data:{ labels:pieLabels, datasets:[{data:pieData,backgroundColor:piePositions.map((_,i)=>colors[i%colors.length])}] }, options:{...pieOpts, plugins:{...pieOpts.plugins, tooltip:{callbacks:{label:function(ctx){const pct=pieTotal?(ctx.parsed/pieTotal*100).toFixed(1):'0'; return ctx.label+': ₪'+ctx.parsed.toLocaleString('he',{minimumFractionDigits:0,maximumFractionDigits:0})}}}}} });
+  }
+  // Cumulative PnL
+  if (fifoClosed.length) {
+    const srt = [...fifoClosed].sort((a,b)=>new Date(a.sellDate||0)-new Date(b.sellDate||0));
+    let cum=0; const pts = srt.map(p=>{cum+=p.pnl||0; return {x:formatDate(p.sellDate),y:cum};});
+    charts.cp = new Chart(document.getElementById('chartCumulativePnl'), { type:'line', data:{labels:pts.map(p=>p.x),datasets:[{label:'רווח מצטבר',data:pts.map(p=>p.y),borderColor:'#6c5ce7',backgroundColor:'rgba(108,92,231,.1)',fill:true,tension:.3}]}, options:cOpts });
+  }
+  // Fees pie (all converted to ₪)
+  const fIL = journalData.filter(t=>(t.market||'').includes('ישראל')).reduce((s,t)=>s+(t.feeTotal||0),0);
+  const fUSinILS = journalData.filter(t=>(t.market||'').includes('ארה')).reduce((s,t)=>s+(t.feeTotal||0),0) * usdIlsRate;
+  if (fIL+fUSinILS>0) { charts.fe = new Chart(document.getElementById('chartFees'), { type:'doughnut', data:{labels:['ישראל (₪)','ארה"ב (₪)'],datasets:[{data:[fIL,fUSinILS],backgroundColor:['#00b894','#6c5ce7']}]}, options:{...pieOpts, plugins:{...pieOpts.plugins, tooltip:{callbacks:{label:function(ctx){return ctx.label+': ₪'+ctx.parsed.toFixed(2)}}}}} }); }
+  // Monthly fees (all converted to ₪)
+  const mf = {};
+  journalData.forEach(t => { if(!t.date||!t.feeTotal)return; const d=new Date(t.date); const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); const isUS=(t.market||'').includes('ארה'); mf[k]=(mf[k]||0)+(isUS ? t.feeTotal*usdIlsRate : t.feeTotal); });
+  const months = Object.keys(mf).sort();
+  if (months.length) {
+    charts.fm = new Chart(document.getElementById('chartFeesMonthly'), { type:'bar', data:{labels:months,datasets:[{label:'עמלות',data:months.map(m=>mf[m]),backgroundColor:'#fdcb6e'}]}, options:cOpts });
+    let cf=0; charts.fc = new Chart(document.getElementById('chartFeesCumulative'), { type:'line', data:{labels:months,datasets:[{label:'מצטבר',data:months.map(m=>{cf+=mf[m];return cf;}),borderColor:'#ff6b6b',backgroundColor:'rgba(255,107,107,.1)',fill:true,tension:.3}]}, options:cOpts });
+  }
+}
+
+// ==================== ADD TRADE ====================
+function addTrade() {
+  const t = {
+    date: document.getElementById('addDate').value,
+    type: document.getElementById('addType').value,
+    category: document.getElementById('addCategory').value,
+    name: document.getElementById('addName').value,
+    ticker: document.getElementById('addTicker').value,
+    market: document.getElementById('addMarket').value,
+    qty: num(document.getElementById('addQty').value),
+    price: num(document.getElementById('addPrice').value),
+    currency: document.getElementById('addCurrency').value,
+    fee: num(document.getElementById('addFee').value),
+    feeOther: num(document.getElementById('addFeeOther').value),
+    feeTotal: num(document.getElementById('addFee').value)+num(document.getElementById('addFeeOther').value),
+    amountFX: num(document.getElementById('addAmountFX').value),
+    amountNIS: num(document.getElementById('addAmountNIS').value),
+    balance: num(document.getElementById('addBalance').value),
+    tax: num(document.getElementById('addTax').value)
+  };
+  if (!t.date||!t.name) { showToast('❌ נא למלא תאריך ושם נייר'); return; }
+  journalData.push(t); computeFIFO(); computeReturns(); renderAll(); saveToStorage(); clearForm();
+  showToast('✅ פעולה נוספה!');
+}
+function clearForm() { ['addDate','addType','addName','addTicker','addQty','addPrice','addAmountFX','addAmountNIS','addBalance','addTax'].forEach(id=>{document.getElementById(id).value='';}); document.getElementById('addFee').value='0'; document.getElementById('addFeeOther').value='0'; }
+
+// ==================== EDIT / DELETE TRADE ====================
+let editingIndex = -1;
+
+function editTrade(index) {
+  if (index < 0 || index >= journalData.length) return;
+  editingIndex = index;
+  const t = journalData[index];
+  document.getElementById('editDate').value = t.date || '';
+  document.getElementById('editType').value = t.type || '';
+  document.getElementById('editCategory').value = t.category || 'קניה';
+  document.getElementById('editName').value = t.name || '';
+  document.getElementById('editTicker').value = t.ticker || '';
+  document.getElementById('editMarket').value = t.market || 'ארה"ב';
+  document.getElementById('editQty').value = t.qty || '';
+  document.getElementById('editPrice').value = t.price || '';
+  document.getElementById('editCurrency').value = t.currency || '$';
+  document.getElementById('editFee').value = t.fee || 0;
+  document.getElementById('editFeeOther').value = t.feeOther || 0;
+  document.getElementById('editAmountFX').value = t.amountFX || '';
+  document.getElementById('editAmountNIS').value = t.amountNIS || '';
+  document.getElementById('editBalance').value = t.balance || '';
+  document.getElementById('editTax').value = t.tax || '';
+  document.getElementById('editModal').style.display = 'flex';
+}
+
+function saveEdit() {
+  if (editingIndex < 0) return;
+  journalData[editingIndex] = {
+    date: document.getElementById('editDate').value,
+    type: document.getElementById('editType').value,
+    category: document.getElementById('editCategory').value,
+    name: document.getElementById('editName').value,
+    ticker: document.getElementById('editTicker').value,
+    market: document.getElementById('editMarket').value,
+    qty: num(document.getElementById('editQty').value),
+    price: num(document.getElementById('editPrice').value),
+    currency: document.getElementById('editCurrency').value,
+    fee: num(document.getElementById('editFee').value),
+    feeOther: num(document.getElementById('editFeeOther').value),
+    feeTotal: num(document.getElementById('editFee').value)+num(document.getElementById('editFeeOther').value),
+    amountFX: num(document.getElementById('editAmountFX').value),
+    amountNIS: num(document.getElementById('editAmountNIS').value),
+    balance: num(document.getElementById('editBalance').value),
+    tax: num(document.getElementById('editTax').value)
+  };
+  closeEditModal();
+  computeFIFO(); computeReturns(); renderAll(); saveToStorage();
+  showToast('✅ פעולה עודכנה!');
+}
+
+function closeEditModal() {
+  document.getElementById('editModal').style.display = 'none';
+  editingIndex = -1;
+}
+
+function deleteTrade(index) {
+  if (index < 0 || index >= journalData.length) return;
+  const t = journalData[index];
+  const desc = (t.category||'') + ' ' + (t.name||'') + ' ' + formatDate(t.date);
+  if (!confirm('למחוק את הפעולה?\n' + desc)) return;
+  journalData.splice(index, 1);
+  computeFIFO(); computeReturns(); renderAll(); saveToStorage();
+  showToast('🗑️ פעולה נמחקה');
+}
+
+// ==================== EXPORT ====================
+function exportToExcel() {
+  if (!journalData.length) { showToast('❌ אין נתונים'); return; }
+  const wb = XLSX.utils.book_new();
+  const h = ['תאריך','סוג פעולה','קטגוריה','שם נייר','טיקר','שוק','כמות','שער','מטבע','עמלת פעולה','עמלות נלוות','סך עמלות','תמורה מט"ח','תמורה ₪','יתרה','מס'];
+  const rows = journalData.map(t=>[t.date,t.type,t.category,t.name,t.ticker,t.market,t.qty,t.price,t.currency,t.fee,t.feeOther,t.feeTotal,t.amountFX,t.amountNIS,t.balance,t.tax]);
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([h,...rows]), 'יומן מסחר');
+  XLSX.writeFile(wb, 'יומן_מסחר_ייצוא.xlsx');
+  showToast('✅ קובץ יוצא!');
+}
+// ==================== TIMELINE ====================
+function renderTimeline() {
+  const wrap = document.getElementById('timelineWrap');
+  const catF = document.getElementById('tlFilterCat').value;
+  const mktF = document.getElementById('tlFilterMarket').value;
+
+  let trades = journalData.filter(t => t.date).map((t,i) => ({...t, _idx:i}));
+  if (catF) trades = trades.filter(t => t.category === catF);
+  if (mktF) trades = trades.filter(t => t.market === mktF);
+  trades.sort((a,b) => new Date(b.date) - new Date(a.date));
+
+  document.getElementById('tlCount').textContent = trades.length + ' פעולות';
+
+  if (!trades.length) {
+    wrap.innerHTML = '<div style="text-align:center;color:var(--text2);padding:40px">אין פעולות להצגה</div>';
+    return;
+  }
+
+  // Group by month
+  const months = {};
+  for (const t of trades) {
+    const d = new Date(t.date);
+    const key = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
+    if (!months[key]) months[key] = [];
+    months[key].push(t);
+  }
+
+  const hebrewMonths = ['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
+
+  let html = '<div class="tl-line"></div>';
+  for (const [key, items] of Object.entries(months)) {
+    const [y, m] = key.split('-');
+    const monthName = hebrewMonths[parseInt(m)-1] + ' ' + y;
+    html += '<div class="tl-month">';
+    html += '<div class="tl-month-label">' + monthName + ' (' + items.length + ')</div>';
+    for (const t of items) {
+      const catCls = t.category==='קניה'?'cat-buy':t.category==='מכירה'?'cat-sell':t.category==='דיבידנד'?'cat-div':'cat-other';
+      const flag = (t.market||'').includes('ארה') ? '🇺🇸' : '🇮🇱';
+      const c = t.currency || '';
+      const dateStr = formatDate(t.date);
+      let details = '';
+      if (t.qty) details += '<span>' + t.qty.toLocaleString() + ' יח\'</span>';
+      if (t.price) details += '<span>@ ' + c + t.price.toLocaleString('en',{minimumFractionDigits:2}) + '</span>';
+      if (t.amountFX) {
+        const cls = t.amountFX > 0 ? 'positive' : t.amountFX < 0 ? 'negative' : '';
+        details += '<span class="' + cls + '">' + c + Math.abs(t.amountFX).toLocaleString('en',{minimumFractionDigits:2}) + '</span>';
+      }
+      html += '<div class="tl-card ' + catCls + '">' +
+        '<div class="tl-top"><span class="tl-name">' + flag + ' ' + (t.name||t.ticker||'—') + ' <span class="tag ' + (catCls.replace('cat-','tag-')) + '">' + t.category + '</span></span><span class="tl-date">' + dateStr + '</span></div>' +
+        '<div class="tl-details">' + details + '</div></div>';
+    }
+    html += '</div>';
+  }
+  wrap.innerHTML = html;
+}
+
+// ==================== GLOBAL SEARCH ====================
+let searchTimeout = null;
+function onGlobalSearch(q) {
+  clearTimeout(searchTimeout);
+  const box = document.getElementById('searchResults');
+  q = (q||'').trim();
+  if (!q || q.length < 1) { box.classList.remove('visible'); return; }
+  searchTimeout = setTimeout(() => runGlobalSearch(q), 150);
+}
+
+function runGlobalSearch(q) {
+  const box = document.getElementById('searchResults');
+  const ql = q.toLowerCase();
+  const results = { trades: [], positions: [], closed: [], tickers: [] };
+
+  // Search journal trades
+  for (let i = 0; i < journalData.length; i++) {
+    const t = journalData[i];
+    const haystack = [t.name, t.ticker, t.type, t.category, t.date, t.market].filter(Boolean).join(' ').toLowerCase();
+    if (haystack.includes(ql)) {
+      results.trades.push({ idx: i, ...t });
+      if (results.trades.length >= 8) break;
+    }
+  }
+
+  // Search open positions
+  for (const p of fifoOpen) {
+    const haystack = [p.name, p.ticker, p.market].filter(Boolean).join(' ').toLowerCase();
+    if (haystack.includes(ql)) {
+      results.positions.push(p);
+      if (results.positions.length >= 5) break;
+    }
+  }
+
+  // Search closed trades
+  for (const p of fifoClosed) {
+    const haystack = [p.name, p.ticker, p.market, p.sellDate].filter(Boolean).join(' ').toLowerCase();
+    if (haystack.includes(ql)) {
+      results.closed.push(p);
+      if (results.closed.length >= 5) break;
+    }
+  }
+
+  // Search unique tickers
+  const tickerSet = new Set();
+  for (const t of journalData) {
+    if (!t.ticker) continue;
+    const key = t.ticker + '|' + (t.name||'');
+    if (tickerSet.has(key)) continue;
+    const haystack = [t.name, t.ticker].join(' ').toLowerCase();
+    if (haystack.includes(ql)) {
+      tickerSet.add(key);
+      results.tickers.push({ ticker: t.ticker, name: t.name, market: t.market, currency: t.currency });
+      if (results.tickers.length >= 5) break;
+    }
+  }
+
+  renderSearchResults(results, q);
+}
+
+function renderSearchResults(results, q) {
+  const box = document.getElementById('searchResults');
+  const total = results.trades.length + results.positions.length + results.closed.length + results.tickers.length;
+  if (!total) {
+    box.innerHTML = '<div class="sr-empty">אין תוצאות עבור "' + q + '"</div>';
+    box.classList.add('visible');
+    return;
+  }
+  let html = '';
+
+  if (results.tickers.length) {
+    html += '<div class="sr-group">ניירות ערך</div>';
+    for (const t of results.tickers) {
+      const flag = (t.market||'').includes('ארה') ? '🇺🇸' : '🇮🇱';
+      html += '<div class="sr-item" onclick="searchGoTicker(\'' + esc(t.ticker) + '\',\'' + esc(t.name) + '\')">' +
+        '<div class="sr-main"><span class="sr-title">' + flag + ' ' + esc(t.name||t.ticker) + '</span><span class="sr-sub">' + esc(t.ticker) + '</span></div></div>';
+    }
+  }
+
+  if (results.positions.length) {
+    html += '<div class="sr-group">פוזיציות פתוחות</div>';
+    for (const p of results.positions) {
+      const c = p.currency||'';
+      html += '<div class="sr-item" onclick="searchGoTab(\'fifo\')">' +
+        '<div class="sr-main"><span class="sr-title">' + esc(p.name||p.ticker) + '</span><span class="sr-sub">' + (p.qty||0) + ' יח\' @ ' + c + (p.avgPrice||0).toFixed(2) + '</span></div>' +
+        '<span class="sr-badge tag tag-buy">פתוח</span></div>';
+    }
+  }
+
+  if (results.closed.length) {
+    html += '<div class="sr-group">עסקאות סגורות</div>';
+    for (const p of results.closed) {
+      const pnl = p.pnl||0;
+      const cls = pnl >= 0 ? 'positive' : 'negative';
+      const c = p.currency||'';
+      html += '<div class="sr-item" onclick="searchGoTab(\'fifo\')">' +
+        '<div class="sr-main"><span class="sr-title">' + esc(p.name||p.ticker) + '</span><span class="sr-sub">' + (p.sellDate||'').split('T')[0] + '</span></div>' +
+        '<span class="sr-badge ' + cls + '">' + c + pnl.toFixed(0) + '</span></div>';
+    }
+  }
+
+  if (results.trades.length) {
+    html += '<div class="sr-group">תנועות ביומן</div>';
+    for (const t of results.trades) {
+      const cat = t.category||'';
+      const tagCls = cat==='קניה'?'tag-buy':cat==='מכירה'?'tag-sell':cat==='דיבידנד'?'tag-div':'tag-other';
+      html += '<div class="sr-item" onclick="searchGoTrade(' + t.idx + ')">' +
+        '<div class="sr-main"><span class="sr-title">' + esc(t.name||t.ticker||'—') + '</span><span class="sr-sub">' + (t.date||'').split('T')[0] + '</span></div>' +
+        '<span class="sr-badge tag ' + tagCls + '">' + cat + '</span></div>';
+    }
+  }
+
+  box.innerHTML = html;
+  box.classList.add('visible');
+}
+
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
+function searchGoTab(tab) {
+  document.getElementById('searchResults').classList.remove('visible');
+  document.getElementById('globalSearchInput').value = '';
+  switchTab(tab);
+}
+
+function searchGoTicker(ticker, name) {
+  document.getElementById('searchResults').classList.remove('visible');
+  const q = document.getElementById('globalSearchInput').value;
+  document.getElementById('globalSearchInput').value = '';
+  // Navigate to returns tab and scroll to ticker section
+  switchTab('returns');
+  // Try to find and highlight the ticker row
+  setTimeout(() => {
+    const rows = document.querySelectorAll('#perTickerBody tr');
+    for (const row of rows) {
+      if (row.textContent.includes(ticker) || row.textContent.includes(name)) {
+        row.style.background = 'var(--accent)';
+        row.style.color = '#fff';
+        row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(() => { row.style.background = ''; row.style.color = ''; }, 2500);
+        break;
+      }
+    }
+  }, 200);
+}
+
+function searchGoTrade(idx) {
+  document.getElementById('searchResults').classList.remove('visible');
+  document.getElementById('globalSearchInput').value = '';
+  switchTab('journal');
+  setTimeout(() => {
+    const rows = document.querySelectorAll('#journalBody tr');
+    for (const row of rows) {
+      if (row.dataset.idx == idx) {
+        row.style.background = 'var(--accent)';
+        row.style.color = '#fff';
+        row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(() => { row.style.background = ''; row.style.color = ''; }, 2500);
+        break;
+      }
+    }
+  }, 200);
+}
+
+// Close search on click outside
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.global-search')) {
+    document.getElementById('searchResults').classList.remove('visible');
+  }
+});
+
+function clearAllData() {
+  if (!confirm('למחוק את כל הנתונים?')) return;
+  journalData=[]; fifoOpen=[]; fifoPurchases=[]; fifoClosed=[]; returnsData={us:{},il:{}};
+  try { localStorage.removeItem(STORAGE_KEY); } catch(e) {}
+  renderAll(); showToast('🗑️ נוקה');
+}
+
+// ==================== HELPERS ====================
+function num(v) { if(v===null||v===undefined||v==='') return 0; const n=parseFloat(String(v).replace(/[,\s]/g,'')); return isNaN(n)?0:n; }
+
+function parseDate(v) {
+  if (!v) return '';
+  if (v instanceof Date) return v.toISOString().split('T')[0];
+  if (typeof v === 'number') { const d=new Date((v-25569)*86400*1000); return d.toISOString().split('T')[0]; }
+  const s = String(v).trim();
+  // DD/MM/YYYY
+  const m1 = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);
+  if (m1) return m1[3]+'-'+m1[2].padStart(2,'0')+'-'+m1[1].padStart(2,'0');
+  // YYYY-MM-DD
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.substring(0,10);
+  // DD/MM/YY
+  const m2 = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2})$/);
+  if (m2) { const yr = parseInt(m2[3])>50?'19'+m2[3]:'20'+m2[3]; return yr+'-'+m2[2].padStart(2,'0')+'-'+m2[1].padStart(2,'0'); }
+  return s;
+}
+
+function formatDate(v) { if(!v) return ''; try { const d=new Date(v); return isNaN(d)?v:d.toLocaleDateString('he-IL'); } catch{return v;} }
+function showToast(msg) { const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),3000); }
+
+// ==================== DIAGNOSTICS ====================
+function runDiagnostics() {
+  const dbg = document.getElementById('uploadDebug');
+  const logEl = document.getElementById('debugLog');
+  dbg.style.display = 'block';
+  const lines = [];
+  lines.push('=== בדיקת מערכת ===');
+  lines.push('XLSX library: ' + (typeof XLSX !== 'undefined' ? 'v' + (XLSX.version||'loaded') : '❌ NOT LOADED'));
+  lines.push('Chart.js: ' + (typeof Chart !== 'undefined' ? 'v' + (Chart.version||'loaded') : '❌ NOT LOADED'));
+  lines.push('FileReader: ' + (typeof FileReader !== 'undefined' ? '✅' : '❌'));
+  lines.push('journalData: ' + journalData.length + ' records');
+  lines.push('fifoOpen: ' + fifoOpen.length + ' positions');
+  lines.push('fifoClosed: ' + fifoClosed.length + ' closed');
+  lines.push('');
+  if (typeof XLSX !== 'undefined') {
+    lines.push('=== XLSX Test ===');
+    try {
+      const testWb = XLSX.utils.book_new();
+      const testData = [['תאריך','סוג פעולה','שם נייר'],['01/01/2025','קניה','TEST']];
+      XLSX.utils.book_append_sheet(testWb, XLSX.utils.aoa_to_sheet(testData), 'test');
+      const testSheet = testWb.Sheets['test'];
+      const testJson = XLSX.utils.sheet_to_json(testSheet, {header:1, defval:'', raw:true});
+      lines.push('Write/Read test: ✅ ' + JSON.stringify(testJson));
+    } catch(e) {
+      lines.push('Write/Read test: ❌ ' + e.message);
+    }
+  }
+  if (journalData.length > 0) {
+    lines.push('');
+    lines.push('=== Sample Data ===');
+    journalData.slice(0, 3).forEach((t,i) => {
+      lines.push('#' + (i+1) + ': ' + t.date + ' | ' + t.type + ' | ' + t.name + ' | ' + t.ticker + ' | cat=' + t.category + ' | mkt=' + t.market);
+    });
+  }
+  logEl.textContent = lines.join('\n');
+}
+
+// ==================== EXCHANGE RATE ====================
+let usdIlsRate = 3.60;
+
+function updateRate(val) {
+  const r = parseFloat(val);
+  if (r > 0) { usdIlsRate = r; localStorage.setItem('tj_usdIlsRate', r); renderAll(); }
+}
+
+function fetchExchangeRate() {
+  const st = document.getElementById('rateStatus');
+  st.textContent = '...';
+  const applyRate = (rate, src) => {
+    usdIlsRate = rate;
+    document.getElementById('usdIlsInput').value = usdIlsRate.toFixed(2);
+    localStorage.setItem('tj_usdIlsRate', usdIlsRate);
+    st.textContent = src + ' ' + new Date().toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
+    st.style.color = 'var(--green)';
+    renderAll();
+  };
+  const gasUrl = localStorage.getItem('tj_gasUrl');
+  // Try GAS → Yahoo (ILS=X) — no CORS issues
+  if (gasUrl) {
+    fetch(gasUrl + '?tickers=ILS%3DX')
+      .then(r => r.json())
+      .then(data => {
+        const fx = data['ILS=X'];
+        if (fx && fx.price > 1) { applyRate(fx.price, '✅ Yahoo'); }
+        else throw new Error('no fx');
+      })
+      .catch(() => {
+        // Fallback: open.er-api.com
+        fetch('https://open.er-api.com/v6/latest/USD')
+          .then(r => r.json())
+          .then(data => {
+            if (data?.rates?.ILS) { applyRate(data.rates.ILS, '✅ ER-API'); }
+            else { st.textContent = '❌'; st.style.color = 'var(--red)'; }
+          })
+          .catch(() => { st.textContent = '❌ ידני'; st.style.color = 'var(--orange)'; });
+      });
+  } else {
+    // No GAS — try ER-API directly
+    fetch('https://open.er-api.com/v6/latest/USD')
+      .then(r => r.json())
+      .then(data => {
+        if (data?.rates?.ILS) { applyRate(data.rates.ILS, '✅ ER-API'); }
+        else { st.textContent = '❌'; st.style.color = 'var(--red)'; }
+      })
+      .catch(() => { st.textContent = '❌ ידני — חבר GAS'; st.style.color = 'var(--orange)'; });
+  }
+}
+
+function toILS(amount, currency) {
+  if (!amount) return 0;
+  if (currency === '$' || currency === 'USD' || (currency||'').includes('$')) return amount * usdIlsRate;
+  return amount; // Already ILS
+}
+
+// ==================== MARKET PRICES ====================
+let marketPrices = {}; // { ticker: { price, currency, time, source } }
+
+function isIsraeliTicker(ticker, market) {
+  if (/^\d+$/.test(String(ticker||'').trim())) return true;
+  if ((market||'').includes('ישראל')) return true;
+  return false;
+}
+function isCurrencyBond(ticker, name) {
+  const s = ((ticker||'') + ' ' + (name||'')).toUpperCase();
+  return s.includes('USD/ILS') || s.includes('דולר') || s.includes('שקל');
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+async function fetchViaProxy(url, timeoutMs) {
+  const tm = timeoutMs || 12000;
+  const proxies = [
+    'https://api.allorigins.win/raw?url=' + encodeURIComponent(url),
+    'https://corsproxy.io/?' + encodeURIComponent(url),
+    'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(url),
+    'https://thingproxy.freeboard.io/fetch/' + url
+  ];
+  try {
+    return await Promise.any(proxies.map(proxyUrl =>
+      fetch(proxyUrl, { signal: AbortSignal.timeout(tm) })
+        .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+        .then(t => { if (!t || t.length < 2) throw new Error('empty'); return t; })
+    ));
+  } catch(e) { return null; }
+}
+
+// ── Yahoo Finance BATCH — one call for all US tickers ──
+async function fetchYahooBatch(tickers) {
+  if (!tickers.length) return {};
+  const results = {};
+  const symbols = tickers.join(',');
+  // v8 chart only does one at a time, but v6/v7 quote does batch
+  // Try crumb-less v7 quote endpoint first, fallback to v8 one-by-one
+  const batchUrl = 'https://query1.finance.yahoo.com/v7/finance/quote?symbols=' + encodeURIComponent(symbols);
+  const text = await fetchViaProxy(batchUrl, 15000);
+  if (text) {
+    try {
+      const data = JSON.parse(text);
+      const quotes = data?.quoteResponse?.result || [];
+      for (const q of quotes) {
+        if (q.regularMarketPrice) {
+          const sym = q.symbol;
+          const isAgorot = q.currency === 'ILA';
+          results[sym] = {
+            price: isAgorot ? q.regularMarketPrice / 100 : q.regularMarketPrice,
+            currency: isAgorot ? '₪' : (q.currency === 'USD' ? '$' : q.currency),
+            name: q.shortName || q.longName || sym,
+            source: 'Yahoo'
+          };
+        }
+      }
+      if (Object.keys(results).length > 0) return results;
+    } catch(e) {}
+  }
+  // v7 failed — fallback: v8 chart one-by-one
+  for (const ticker of tickers) {
+    const url = 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(ticker) + '?range=1d&interval=1d';
+    const t = await fetchViaProxy(url, 12000);
+    if (!t) continue;
+    try {
+      const d = JSON.parse(t);
+      const meta = d?.chart?.result?.[0]?.meta;
+      if (meta?.regularMarketPrice) {
+        const isAgorot = meta.currency === 'ILA';
+        results[ticker] = {
+          price: isAgorot ? meta.regularMarketPrice / 100 : meta.regularMarketPrice,
+          currency: isAgorot ? '₪' : (meta.currency === 'USD' ? '$' : meta.currency),
+          name: meta.shortName || meta.symbol || ticker,
+          source: 'Yahoo'
+        };
+      }
+    } catch(e) {}
+    await sleep(200);
+  }
+  return results;
+}
+
+// ── TASE website — scrape security page for price ──
+async function fetchTASEWebPrice(securityId) {
+  // TASE website renders server-side — scrape the main data page
+  const urls = [
+    'https://www.tase.co.il/he/market_data/security/' + securityId + '/major_data',
+    'https://www.tase.co.il/he/market_data/fund/' + securityId + '/major_data'
+  ];
+  for (const url of urls) {
+    const html = await fetchViaProxy(url, 12000);
+    if (!html || html.length < 500) continue;
+    // Look for the last trade price in the page HTML
+    // TASE pages typically show price in agorot in structured data or specific elements
+    // Try JSON-LD first
+    const jsonLdMatch = html.match(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/i);
+    if (jsonLdMatch) {
+      try {
+        const ld = JSON.parse(jsonLdMatch[1]);
+        if (ld.price || ld.currentPrice) {
+          const p = parseFloat(ld.price || ld.currentPrice);
+          if (p > 0) return { price: p > 10000 ? p / 100 : p, currency: '₪', name: ld.name || securityId, source: 'TASE' };
+        }
+      } catch(e) {}
+    }
+    // Try to find price patterns in HTML:
+    // Pattern: "lastRate":1234 or data-last="1234" or class="last" ... >12.34<
+    const patterns = [
+      /(?:"lastRate"|"last_rate"|"LastTradePrice"|"currentValue"|"baseRate")[:\s]*(\d+[\.\d]*)/i,
+      /data-last[=\s"]*(\d+[\.\d]*)/i,
+      /שער\s*(?:אחרון|נוכחי|בסיס)[^<]*?(\d+[\.,]\d+)/
+    ];
+    for (const pat of patterns) {
+      const m = html.match(pat);
+      if (m) {
+        const raw = parseFloat(m[1].replace(',',''));
+        if (raw > 0) {
+          return { price: raw > 10000 ? raw / 100 : raw, currency: '₪', name: securityId, source: 'TASE' };
+        }
+      }
+    }
+  }
+  return null;
+}
+
+// ── TASE Maya API ──
+async function fetchTASEApi(securityId) {
+  const urls = [
+    'https://maya.tase.co.il/api/fund/details?fundId=' + securityId,
+    'https://maya.tase.co.il/api/security/details?securityId=' + securityId
+  ];
+  for (const url of urls) {
+    const text = await fetchViaProxy(url, 10000);
+    if (!text) continue;
+    try {
+      const data = JSON.parse(text);
+      const price = data?.currentValue || data?.lastTradePrice || data?.basePrice || data?.closingPrice;
+      if (price) {
+        return { price: price / 100, currency: '₪', name: data?.fundName || data?.securityName || securityId, source: 'TASE-API' };
+      }
+    } catch(e) {}
+  }
+  return null;
+}
+
+// ── Globes ──
+async function fetchGlobesQuote(securityId) {
+  const url = 'https://www.globes.co.il/portal/instrument/instrumentjsonpage.aspx?instrumentid=' + securityId + '&type=last';
+  const text = await fetchViaProxy(url, 10000);
+  if (!text) return null;
+  try {
+    const data = JSON.parse(text);
+    const price = data?.LastRate || data?.Last || data?.CloseRate;
+    if (price) return { price: price / 100, currency: '₪', name: data?.Name || securityId, source: 'Globes' };
+  } catch(e) {
+    const m = text.match(/(?:LastRate|lastRate|data-last)["\s:=]+["\s]*(\d+[\.\d]*)/i);
+    if (m) return { price: parseFloat(m[1]) / 100, currency: '₪', name: securityId, source: 'Globes' };
+  }
+  return null;
+}
+
+// ── Bizportal ──
+async function fetchBizportalQuote(securityId) {
+  const url = 'https://www.bizportal.co.il/forex/quote/ajaxrequests/paperdatabyid?PaperId=' + securityId;
+  const text = await fetchViaProxy(url, 10000);
+  if (!text) return null;
+  try {
+    const data = JSON.parse(text);
+    const price = data?.LastRate || data?.LastDealRate || data?.Value;
+    if (price) return { price: price > 10000 ? price / 100 : price, currency: '₪', name: data?.Name || securityId, source: 'Bizportal' };
+  } catch(e) {}
+  return null;
+}
+
+// ==================== GOOGLE APPS SCRIPT INTEGRATION ====================
+let gasUrl = localStorage.getItem('tj_gasUrl') || '';
+
+const GAS_CODE = `function doGet(e) {
+  // History mode: ?history=TICKER&range=5y&interval=1wk
+  if (e.parameter.history) {
+    var ticker = e.parameter.history;
+    var range = e.parameter.range || '5y';
+    var interval = e.parameter.interval || '1wk';
+    var hist = fetchHistory(ticker, range, interval);
+    return ContentService.createTextOutput(JSON.stringify(hist || {})).setMimeType(ContentService.MimeType.JSON);
+  }
+  var tickers = (e.parameter.tickers || '').split(',');
+  var results = {};
+  for (var i = 0; i < tickers.length; i++) {
+    var t = tickers[i].trim();
+    if (!t) continue;
+    try {
+      if (/^\\d+$/.test(t)) {
+        var il = fetchIsraeli(t);
+        if (il) results[t] = il;
+      } else {
+        var us = fetchYahoo(t);
+        if (us) results[t] = us;
+      }
+    } catch(err) {}
+  }
+  return ContentService.createTextOutput(JSON.stringify(results)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function fetchHistory(ticker, range, interval) {
+  var url = 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(ticker) + '?range=' + range + '&interval=' + interval;
+  var r = UrlFetchApp.fetch(url, {muteHttpExceptions:true});
+  if (r.getResponseCode() !== 200) return null;
+  var d = JSON.parse(r.getContentText());
+  var res = d.chart && d.chart.result && d.chart.result[0];
+  if (!res || !res.timestamp) return null;
+  var closes = res.indicators && res.indicators.quote && res.indicators.quote[0] && res.indicators.quote[0].close;
+  if (!closes) return null;
+  var pts = [];
+  for (var i = 0; i < res.timestamp.length; i++) {
+    if (closes[i] !== null && closes[i] !== undefined) {
+      pts.push({ t: res.timestamp[i] * 1000, c: closes[i] });
+    }
+  }
+  return { ticker: ticker, name: (res.meta && res.meta.shortName) || ticker, points: pts };
+}
+
+function fetchYahoo(ticker) {
+  var url = 'https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(ticker) + '?range=1d&interval=1d';
+  var r = UrlFetchApp.fetch(url, {muteHttpExceptions:true});
+  if (r.getResponseCode() !== 200) return null;
+  var d = JSON.parse(r.getContentText());
+  var m = d.chart && d.chart.result && d.chart.result[0] && d.chart.result[0].meta;
+  if (!m || !m.regularMarketPrice) return null;
+  var isAgorot = m.currency === 'ILA';
+  return {
+    price: isAgorot ? m.regularMarketPrice / 100 : m.regularMarketPrice,
+    currency: isAgorot ? 'ILS' : m.currency,
+    name: m.shortName || m.symbol || ticker,
+    source: 'Yahoo'
+  };
+}
+
+function fetchIsraeli(id) {
+  var invHeaders = {headers:{'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64)','Accept':'application/json','Domain-Id':'il'}, muteHttpExceptions:true};
+
+  // === 1. Investing.com search → get asset ID → price API ===
+  var invAssetId = null;
+  var invName = id;
+  var invSymbol = '';
+  var searchDebug = '';
+  try {
+    var invSearchUrl = 'https://api.investing.com/api/search/v2/search?q=' + id;
+    var invR = UrlFetchApp.fetch(invSearchUrl, {headers:{'User-Agent':'Mozilla/5.0','Accept':'application/json'}, muteHttpExceptions:true});
+    searchDebug = 'code:' + invR.getResponseCode();
+    if (invR.getResponseCode() === 200) {
+      var rawText = invR.getContentText().trim();
+      searchDebug += ',len:' + rawText.length;
+      var invD = JSON.parse(rawText);
+      var quotes = invD.quotes || [];
+      searchDebug += ',quotes:' + quotes.length;
+      if (quotes.length > 0) {
+        invAssetId = quotes[0].id;
+        invName = quotes[0].description || quotes[0].name || id;
+        invSymbol = quotes[0].symbol || '';
+        searchDebug += ',id:' + invAssetId + ',sym:' + invSymbol;
+      }
+    }
+  } catch(e) { searchDebug += ',ERR:' + e.toString(); }
+
+  // === 1a. Try Investing.com financial data API with asset ID ===
+  if (invAssetId) {
+    // Method A: Chart/historical endpoint (often has last price)
+    try {
+      var chartUrl = 'https://api.investing.com/api/financialdata/' + invAssetId + '/historical/chart/?period=P1W&interval=P1D&pointscount=2';
+      var cr = UrlFetchApp.fetch(chartUrl, invHeaders);
+      if (cr.getResponseCode() === 200) {
+        var cd = JSON.parse(cr.getContentText());
+        var pts = cd.data || cd;
+        if (Array.isArray(pts) && pts.length > 0) {
+          var last = pts[pts.length - 1];
+          var p = last.last_close || last.close || last.c || last[4] || last[1];
+          if (p && p > 0) return {price: p > 50000 ? p/100 : p, currency:'ILS', name:invName, source:'Investing-chart'};
+        }
+      }
+    } catch(e) {}
+
+    // Method B: Asset details endpoint
+    try {
+      var detUrl = 'https://api.investing.com/api/financialdata/assets/defaultListedAsset/' + invAssetId;
+      var dr = UrlFetchApp.fetch(detUrl, invHeaders);
+      if (dr.getResponseCode() === 200) {
+        var dd = JSON.parse(dr.getContentText());
+        var p = dd.last || dd.price || dd.lastPrice || dd.bid || (dd.data && (dd.data.last || dd.data.price));
+        if (p && p > 0) return {price: p > 50000 ? p/100 : p, currency:'ILS', name:invName, source:'Investing-asset'};
+      }
+    } catch(e) {}
+
+    // Method C: Quotes/realtime endpoint
+    try {
+      var qUrl = 'https://api.investing.com/api/financialdata/' + invAssetId + '/realtime';
+      var qr = UrlFetchApp.fetch(qUrl, invHeaders);
+      if (qr.getResponseCode() === 200) {
+        var qd = JSON.parse(qr.getContentText());
+        var p = qd.last || qd.price || qd.bid || (qd.data && (qd.data.last || qd.data.price));
+        if (p && p > 0) return {price: p > 50000 ? p/100 : p, currency:'ILS', name:invName, source:'Investing-realtime'};
+      }
+    } catch(e) {}
+  }
+
+  // === 2. Try Yahoo with Investing.com symbol (.TA suffix) ===
+  if (invSymbol) {
+    try {
+      var yr = fetchYahoo(invSymbol + '.TA');
+      if (yr && yr.price > 0) { yr.currency=yr.currency||'ILS'; yr.name=invName; yr.source='Inv+Yahoo'; return yr; }
+    } catch(e) {}
+  }
+
+  // Israeli ETFs/funds not available via API — manual update required
+  return {price:0, currency:'ILS', name:invName||id, source:'MANUAL'};
+}`;
+
+function openAppsScriptSetup() {
+  // Open Google Apps Script with the code pre-loaded via URL
+  window.open('https://script.google.com/home/projects/create', '_blank');
+  // Also copy code to clipboard
+  copyScriptCode();
+}
+
+function copyScriptCode() {
+  navigator.clipboard.writeText(GAS_CODE).then(() => {
+    showToast('✅ הקוד הועתק! הדבק אותו ב-Google Apps Script');
+  }).catch(() => {
+    // Fallback: show in prompt
+    prompt('העתק את הקוד הבא:', GAS_CODE);
+  });
+}
+
+function saveGasUrl() {
+  const url = document.getElementById('gasUrlInput').value.trim();
+  if (!url) { showToast('❌ הכנס כתובת URL'); return; }
+  if (!url.startsWith('https://script.google.com/')) {
+    showToast('❌ הכתובת צריכה להתחיל ב-https://script.google.com/');
+    return;
+  }
+  gasUrl = url;
+  localStorage.setItem('tj_gasUrl', url);
+  document.getElementById('gasStatus').innerHTML = '<span style="color:var(--green)">✅ נשמר! בודק חיבור...</span>';
+  // Test the connection
+  testGasConnection();
+}
+
+async function testGasConnection() {
+  try {
+    const resp = await fetch(gasUrl + '?tickers=AAPL', { signal: AbortSignal.timeout(15000) });
+    const data = await resp.json();
+    if (data.AAPL && data.AAPL.price) {
+      document.getElementById('gasStatus').innerHTML = '<span style="color:var(--green)">✅ החיבור עובד! מחיר AAPL = $' + data.AAPL.price.toFixed(2) + '</span>';
+      showToast('✅ השרת מחובר ועובד!');
+    } else {
+      document.getElementById('gasStatus').innerHTML = '<span style="color:var(--orange)">⚠️ השרת הגיב אבל לא החזיר מחיר. ודא שעשית Deploy כ-Web app</span>';
+    }
+  } catch(e) {
+    document.getElementById('gasStatus').innerHTML = '<span style="color:var(--red)">❌ לא הצלחתי להתחבר: ' + e.message + '</span>';
+  }
+}
+
+// ── PRIMARY: fetch via Google Apps Script ──
+async function fetchViaGAS(tickers) {
+  if (!gasUrl) return null;
+  try {
+    const url = gasUrl + '?tickers=' + encodeURIComponent(tickers.join(','));
+    const resp = await fetch(url, { signal: AbortSignal.timeout(30000) });
+    if (!resp.ok) return null;
+    return await resp.json();
+  } catch(e) { return null; }
+}
+
+async function fetchAllMarketPrices() {
+  if (!fifoOpen.length) { showToast('❌ אין פוזיציות פתוחות'); return; }
+  const st = document.getElementById('pricesStatus');
+  st.textContent = '⏳ מעדכן מחירים...';
+  st.style.color = 'var(--orange)';
+  let success = 0, total = fifoOpen.length;
+  const now = new Date().toISOString();
+
+  // ─── Step 1: Handle currency bonds (USD/ILS) — use exchange rate ───
+  for (const pos of fifoOpen) {
+    const ticker = String(pos.ticker||'').trim();
+    if (isCurrencyBond(ticker, pos.name)) {
+      marketPrices[ticker] = { price: usdIlsRate, currency: '₪', time: now, source: 'שער חליפין', name: pos.name };
+      success++;
+    }
+  }
+
+  // Collect remaining tickers
+  const remaining = fifoOpen
+    .filter(p => !isCurrencyBond(p.ticker, p.name))
+    .map(p => ({ ticker: String(p.ticker||'').trim(), name: p.name, market: p.market, currency: p.currency }))
+    .filter(p => p.ticker);
+
+  if (!remaining.length) { finishPriceUpdate(success, total, st); return; }
+
+  // ─── Step 2: Try Google Apps Script (if configured) ───
+  if (gasUrl) {
+    st.textContent = '⏳ שולף מחירים מהשרת...';
+    const allTickers = remaining.map(p => p.ticker);
+    const gasData = await fetchViaGAS(allTickers);
+
+    if (gasData && typeof gasData === 'object') {
+      for (const p of remaining) {
+        const q = gasData[p.ticker];
+        if (q && q.price) {
+          marketPrices[p.ticker] = {
+            price: q.price,
+            currency: q.currency === 'ILS' ? '₪' : (q.currency === 'USD' ? '$' : q.currency),
+            time: now, source: q.source || 'GAS', name: q.name || p.name
+          };
+          success++;
+        }
+      }
+    }
+  }
+
+  // ─── Step 3: Fallback for anything still missing — proxy method ───
+  const stillMissing = remaining.filter(p => !marketPrices[p.ticker]?.time || marketPrices[p.ticker].time !== now);
+
+  if (stillMissing.length && !gasUrl) {
+    // No GAS configured — use proxy approach for US tickers
+    const usTickers = stillMissing.filter(p => !isIsraeliTicker(p.ticker, p.market)).map(p => p.ticker);
+    if (usTickers.length) {
+      st.textContent = '⏳ proxy: שולף ' + usTickers.length + ' מניות US...';
+      const usResults = await fetchYahooBatch(usTickers);
+      for (const [sym, quote] of Object.entries(usResults)) {
+        marketPrices[sym] = { ...quote, time: now };
+        success++;
+      }
+    }
+    // Israeli via proxies (will likely fail but try anyway)
+    const ilTickers = stillMissing.filter(p => isIsraeliTicker(p.ticker, p.market));
+    for (let i = 0; i < ilTickers.length; i++) {
+      const { ticker, name } = ilTickers[i];
+      st.textContent = '⏳ proxy: ' + (i+1) + '/' + ilTickers.length + ' — ' + displayId(ticker, name) + '...';
+      let quote = null;
+      try {
+        quote = await Promise.any([
+          fetchTASEApi(ticker), fetchGlobesQuote(ticker), fetchBizportalQuote(ticker)
+        ].map(p => p.then(r => { if (!r) throw new Error('x'); return r; })));
+      } catch(e) {}
+      if (quote) { marketPrices[ticker] = { ...quote, time: now }; success++; }
+      if (i < ilTickers.length - 1) await sleep(200);
+    }
+  }
+
+  finishPriceUpdate(success, total, st);
+}
+
+function finishPriceUpdate(success, total, st) {
+  try { localStorage.setItem('tj_marketPrices', JSON.stringify(marketPrices)); } catch(e) {}
+  const now = new Date().toISOString().slice(0,10);
+  const withPrice = fifoOpen.filter(p => marketPrices[String(p.ticker||'').trim()]?.price > 0).length;
+  const manualCount = fifoOpen.filter(p => { const m = marketPrices[String(p.ticker||'').trim()]; return m && m.price > 0 && m.source === 'ידני'; }).length;
+  const timeStr = new Date().toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
+
+  // Find tickers that failed to auto-update (no price, or manual/MANUAL source)
+  const failedNames = fifoOpen
+    .filter(p => !isCurrencyHolding(p.ticker, p.name))
+    .filter(p => { const m = marketPrices[String(p.ticker||'').trim()]; return !m || !m.price || m.price <= 0 || m.source === 'ידני' || m.source === 'MANUAL'; })
+    .map(p => displayId(p.ticker, p.name) || p.ticker);
+
+  st.textContent = '✅ ' + withPrice + '/' + total + ' עודכנו (' + timeStr + ')' + (manualCount ? ' · ' + manualCount + ' ידני' : '');
+  st.style.color = withPrice === total ? 'var(--green)' : withPrice > 0 ? 'var(--orange)' : 'var(--red)';
+  if (failedNames.length) st.textContent += '  ❌ ' + failedNames.join(', ');
+  if (!gasUrl && failedNames.length) st.textContent += ' — הגדר שרת בלשונית ⚙️';
+
+  // Show/update manual-update banner
+  renderManualBanner(failedNames);
+
+  renderAll();
+  showToast(success > 0 ? '✅ ' + success + '/' + total + ' מחירים עודכנו' : '❌ לא הצלחתי לשלוף מחירים');
+}
+
+function renderManualBanner(failedNames) {
+  let banner = document.getElementById('manualPriceBanner');
+  if (!failedNames.length) {
+    if (banner) banner.style.display = 'none';
+    return;
+  }
+  if (!banner) {
+    banner = document.createElement('div');
+    banner.id = 'manualPriceBanner';
+    banner.style.cssText = 'background:var(--bg2);border:1px solid var(--orange);border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:.85rem;line-height:1.8';
+    // Insert at top of main content
+    const main = document.querySelector('.main');
+    main.insertBefore(banner, main.firstChild);
+  }
+  banner.style.display = 'block';
+  const items = failedNames.map(n => '<strong>' + n + '</strong>').join(', ');
+  banner.innerHTML = '<span style="color:var(--orange)">⚠️ לא עודכנו אוטומטית:</span> ' + items +
+    ' <span style="color:var(--text2);font-size:.8rem">— עדכן ידנית בלשונית מלאי FIFO (לחץ על שורת הנייר)</span>' +
+    ' <span onclick="this.parentElement.style.display=\'none\'" style="cursor:pointer;float:left;opacity:.5" title="סגור">✕</span>';
+}
+
+// Manual price edit
+function setManualPrice(ticker, currency, name) {
+  const label = displayId(ticker, name || '') || ticker;
+  const input = prompt('הזן מחיר נוכחי עבור ' + label + ':', marketPrices[ticker]?.price || '');
+  if (input === null) return;
+  const price = parseFloat(input);
+  if (isNaN(price) || price <= 0) { showToast('❌ מחיר לא תקין'); return; }
+  marketPrices[ticker] = {
+    price, currency: currency || '₪',
+    time: new Date().toISOString(), source: 'ידני', name: ''
+  };
+  try { localStorage.setItem('tj_marketPrices', JSON.stringify(marketPrices)); } catch(e) {}
+  renderAll();
+  showToast('✅ מחיר עודכן ל-' + price.toFixed(2));
+}
+
+function getMarketPrice(ticker) {
+  return marketPrices[ticker] || null;
+}
+
+// ==================== PERSISTENCE (localStorage + JSON) ====================
+const STORAGE_KEY = 'tj_journalData';
+
+function saveToStorage() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(journalData));
+    const st = document.getElementById('saveStatus');
+    if (st) st.textContent = '✅ ' + journalData.length + ' פעולות שמורות (עודכן ' + new Date().toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'}) + ')';
+  } catch(e) { console.warn('localStorage save failed:', e); }
+}
+
+function loadFromStorage() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      const data = JSON.parse(saved);
+      if (Array.isArray(data) && data.length > 0) {
+        journalData = data;
+        computeFIFO(); computeReturns();
+        console.log('[Storage] Loaded', journalData.length, 'trades from localStorage');
+        return true;
+      }
+    }
+  } catch(e) { console.warn('localStorage load failed:', e); }
+  return false;
+}
+
+function exportJSON() {
+  if (!journalData.length) { showToast('❌ אין נתונים לייצוא'); return; }
+  const blob = new Blob([JSON.stringify({version:1, exportDate:new Date().toISOString(), usdIlsRate, trades:journalData}, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'יומן_מסחר_גיבוי_' + new Date().toISOString().split('T')[0] + '.json';
+  a.click(); URL.revokeObjectURL(a.href);
+  showToast('✅ קובץ גיבוי הורד!');
+}
+
+function importJSON(fileList) {
+  if (!fileList || !fileList.length) return;
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    try {
+      const data = JSON.parse(ev.target.result);
+      const trades = data.trades || data;
+      if (!Array.isArray(trades)) { showToast('❌ קובץ לא תקין'); return; }
+      const prevCount = journalData.length;
+      // Deduplicate by date+type+name+qty+price
+      const existing = new Set(journalData.map(t => t.date+'|'+t.type+'|'+t.name+'|'+t.qty+'|'+t.price));
+      let added = 0;
+      trades.forEach(t => {
+        const key = t.date+'|'+t.type+'|'+t.name+'|'+t.qty+'|'+t.price;
+        if (!existing.has(key)) { journalData.push(t); existing.add(key); added++; }
+      });
+      if (data.usdIlsRate) { usdIlsRate = data.usdIlsRate; document.getElementById('usdIlsInput').value = usdIlsRate.toFixed(2); }
+      computeFIFO(); computeReturns(); renderAll(); saveToStorage();
+      showToast('✅ ' + added + ' פעולות חדשות יובאו!');
+    } catch(e) { showToast('❌ שגיאה: ' + e.message); }
+  };
+  reader.readAsText(fileList[0]);
+  document.getElementById('jsonInput').value = '';
+}
+
+// Init
+document.getElementById('addDate').value = new Date().toISOString().split('T')[0];
+// Load saved rate
+const savedRate = localStorage.getItem('tj_usdIlsRate');
+if (savedRate) { usdIlsRate = parseFloat(savedRate); document.getElementById('usdIlsInput').value = usdIlsRate.toFixed(2); }
+// Load saved market prices
+try { const sp = localStorage.getItem('tj_marketPrices'); if (sp) marketPrices = JSON.parse(sp); } catch(e) {}
+// Load saved GAS URL
+const savedGas = localStorage.getItem('tj_gasUrl');
+if (savedGas) { gasUrl = savedGas; document.getElementById('gasUrlInput').value = savedGas; }
+// Load saved data
+const hadSaved = loadFromStorage();
+renderAll();
+// Fetch live rate + market prices on load
+fetchExchangeRate();
+if (fifoOpen.length && gasUrl) fetchAllMarketPrices();
+if (hadSaved) { showToast('📂 ' + journalData.length + ' פעולות נטענו מהזיכרון'); }
+
+// ==================== PWA INSTALL ====================
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('installBtn').style.display = '';
+});
+function installPWA() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(result => {
+    if (result.outcome === 'accepted') showToast('✅ האפליקציה הותקנה!');
+    deferredPrompt = null;
+    document.getElementById('installBtn').style.display = 'none';
+  });
+}
+window.addEventListener('appinstalled', () => {
+  document.getElementById('installBtn').style.display = 'none';
+  showToast('✅ האפליקציה הותקנה בהצלחה!');
+});
+
+// Register Service Worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js')
+    .then(reg => console.log('SW registered:', reg.scope))
+    .catch(err => console.log('SW registration failed:', err));
+}
+</script>
+<footer style="text-align:center;padding:16px 0 24px;font-size:.75rem;color:var(--text2);opacity:.6;direction:ltr">
+  &copy; 2026 Daniel Lizenboim. All rights reserved.
+</footer>
+</body>
+</html>
